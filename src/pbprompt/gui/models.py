@@ -17,6 +17,7 @@ from PySide6.QtCore import (
     Signal,
 )
 from PySide6.QtGui import (
+    QColor,
     QKeySequence,
     QPainter,
     QPalette,
@@ -64,6 +65,15 @@ _COLUMN_FIELDS: dict[Column, str] = {
     Column.ENGLISH: "english",
 }
 # IMAGE is intentionally absent — it is handled separately.
+
+#: PromptEntry attribute holding the lock state for each lockable column.
+_LOCKED_FIELDS: dict[Column, str] = {
+    Column.LOCAL: "locked_local",
+    Column.ENGLISH: "locked_english",
+}
+
+#: Background colour painted on a locked LOCAL/ENGLISH cell.
+_LOCKED_BACKGROUND = QColor("#ffe0e0")
 
 # Multi-column sort order per primary column
 _SORT_ORDER: dict[Column, list[Column]] = {
@@ -145,6 +155,12 @@ class PromptTableModel(QAbstractTableModel):
         if role in (Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.EditRole):
             field = _COLUMN_FIELDS.get(column, "")
             return getattr(entry, field, "")
+
+        if role == Qt.ItemDataRole.BackgroundRole:
+            locked_field = _LOCKED_FIELDS.get(column)
+            if locked_field and getattr(entry, locked_field, False):
+                return _LOCKED_BACKGROUND
+            return None
 
         if role == Qt.ItemDataRole.TextAlignmentRole:
             return int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft)
@@ -265,6 +281,27 @@ class PromptTableModel(QAbstractTableModel):
         self._collection.modified = True
         idx = self.index(source_row, int(Column.IMAGE))
         self.dataChanged.emit(idx, idx, [Qt.ItemDataRole.UserRole])
+        self.collection_modified.emit()
+
+    def is_locked(self, row: int, column: Column) -> bool:
+        """Return whether translation is locked for *column* at *row*."""
+        if row >= len(self._collection.entries):
+            return False
+        locked_field = _LOCKED_FIELDS.get(column)
+        if not locked_field:
+            return False
+        return bool(getattr(self._collection.entries[row], locked_field, False))
+
+    def set_locked(self, row: int, column: Column, value: bool) -> None:
+        """Lock/unlock translation for *column* at *row*."""
+        if row >= len(self._collection.entries):
+            return
+        locked_field = _LOCKED_FIELDS.get(column)
+        if not locked_field:
+            return
+        self._collection.set_locked(row, locked_field, value)
+        idx = self.index(row, int(column))
+        self.dataChanged.emit(idx, idx, [Qt.ItemDataRole.BackgroundRole])
         self.collection_modified.emit()
 
     def set_header_labels(self, labels: list[str]) -> None:

@@ -8,6 +8,15 @@ the format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- Translation locking: each Local/English cell can be locked to mark it as a
+  reference text that must never be overwritten by an automatic translation
+  (F6/F7), without ever preventing manual editing. A locked cell is shown
+  with a light red background; right-clicking a Local/English cell adds
+  "Lock translation" / "Unlock translation" entries to the context menu
+  (applied to the whole selection when relevant, grayed out when a no-op).
+  `_on_translate` now skips a row whose destination is locked *before*
+  calling the translation service (no wasted API call, no per-row dialog)
+  and reports the skipped count in the status bar.
 - `README.md`: link to the published documentation on
   [Read the Docs](https://pbprompt.readthedocs.io).
 

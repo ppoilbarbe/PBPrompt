@@ -27,6 +27,9 @@ PROMPTS_COLUMNS: tuple[str, ...] = ("ai", "group", "name", "local", "english")
 #: Binary (BLOB) columns — handled separately from text columns.
 PROMPTS_BLOB_COLUMNS: tuple[str, ...] = ("image", "thumbnail")
 
+#: Boolean (INTEGER 0/1) columns — handled separately from text columns.
+PROMPTS_BOOL_COLUMNS: tuple[str, ...] = ("locked_local", "locked_english")
+
 _SQL_CREATE_PBPROMPT = """
 CREATE TABLE IF NOT EXISTS pbprompt (
     key   TEXT PRIMARY KEY,
@@ -37,20 +40,23 @@ CREATE TABLE IF NOT EXISTS pbprompt (
 # "group" is a SQL keyword and must be quoted throughout.
 _SQL_CREATE_PROMPTS = """
 CREATE TABLE IF NOT EXISTS prompts (
-    id        INTEGER PRIMARY KEY AUTOINCREMENT,
-    ai        TEXT NOT NULL DEFAULT '',
-    "group"   TEXT NOT NULL DEFAULT '',
-    name      TEXT NOT NULL DEFAULT '',
-    image     BLOB,
-    thumbnail BLOB,
-    local     TEXT NOT NULL DEFAULT '',
-    english   TEXT NOT NULL DEFAULT ''
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    ai             TEXT NOT NULL DEFAULT '',
+    "group"        TEXT NOT NULL DEFAULT '',
+    name           TEXT NOT NULL DEFAULT '',
+    image          BLOB,
+    thumbnail      BLOB,
+    local          TEXT NOT NULL DEFAULT '',
+    english        TEXT NOT NULL DEFAULT '',
+    locked_local   INTEGER NOT NULL DEFAULT 0,
+    locked_english INTEGER NOT NULL DEFAULT 0
 )
 """
 
-# Pre-built SELECT clause — text and BLOB columns in declaration order.
+# Pre-built SELECT clause — text, BLOB, and bool columns in declaration order.
 _SQL_SELECT_PROMPTS = (
-    'SELECT ai, "group", name, image, thumbnail, local, english'
+    'SELECT ai, "group", name, image, thumbnail, local, english,'
+    " locked_local, locked_english"
     " FROM prompts ORDER BY id"
 )
 
@@ -71,6 +77,8 @@ class PromptEntry:
     thumbnail: bytes | None = None  # Pre-scaled thumbnail (PNG)
     local: str = ""
     english: str = ""
+    locked_local: bool = False
+    locked_english: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         """Return a plain dict suitable for YAML export.
@@ -80,6 +88,8 @@ class PromptEntry:
         The thumbnail is never exported (always regenerated on import).
         """
         d: dict[str, Any] = {col: getattr(self, col) for col in PROMPTS_COLUMNS}
+        for col in PROMPTS_BOOL_COLUMNS:
+            d[col] = bool(getattr(self, col))
         if self.image:
             d["image"] = base64.b64encode(self.image).decode("ascii")
         return d
@@ -89,9 +99,13 @@ class PromptEntry:
         """Build a :class:`PromptEntry` from a raw dict (e.g. from YAML).
 
         Unknown keys are silently ignored.  Missing text keys default to ``""``.
+        Missing boolean keys default to ``False``.
         The ``image`` key, if present, is expected to be a base64-encoded string.
         """
-        entry = cls(**{col: str(d.get(col, "")) for col in PROMPTS_COLUMNS})
+        entry = cls(
+            **{col: str(d.get(col, "")) for col in PROMPTS_COLUMNS},
+            **{col: bool(d.get(col, False)) for col in PROMPTS_BOOL_COLUMNS},
+        )
         raw_img = d.get("image")
         if raw_img and isinstance(raw_img, str):
             try:
@@ -170,6 +184,14 @@ def _migrate_prompts_table(conn: sqlite3.Connection) -> list[str]:
             conn.execute(f'ALTER TABLE prompts ADD COLUMN "{col}" BLOB')
             added.append(col)
 
+    # BOOL columns (stored as INTEGER 0/1): NOT NULL DEFAULT 0
+    for col in PROMPTS_BOOL_COLUMNS:
+        if col not in existing:
+            conn.execute(
+                f'ALTER TABLE prompts ADD COLUMN "{col}" INTEGER NOT NULL DEFAULT 0'
+            )
+            added.append(col)
+
     if added:
         conn.commit()
         logger.info("Schema migrated: added column(s) %s", added)
@@ -190,6 +212,8 @@ def _read_entries(conn: sqlite3.Connection) -> list[PromptEntry]:
                 thumbnail=row["thumbnail"],  # bytes | None (BLOB)
                 local=str(row["local"] or ""),
                 english=str(row["english"] or ""),
+                locked_local=bool(row["locked_local"]),
+                locked_english=bool(row["locked_english"]),
             )
         )
     return entries
@@ -199,10 +223,20 @@ def _write_entries(conn: sqlite3.Connection, entries: list[PromptEntry]) -> None
     """Replace all ``prompts`` rows and update the version stamp."""
     conn.execute("DELETE FROM prompts")
     conn.executemany(
-        'INSERT INTO prompts (ai, "group", name, image, thumbnail, local, english) '
-        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+        'INSERT INTO prompts (ai, "group", name, image, thumbnail, local, english, '
+        "locked_local, locked_english) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         [
-            (e.ai, e.group, e.name, e.image, e.thumbnail, e.local, e.english)
+            (
+                e.ai,
+                e.group,
+                e.name,
+                e.image,
+                e.thumbnail,
+                e.local,
+                e.english,
+                int(e.locked_local),
+                int(e.locked_english),
+            )
             for e in entries
         ],
     )
@@ -405,5 +439,10 @@ class PromptCollection:
 
     def update_field(self, index: int, field_name: str, value: str) -> None:
         """Set *field_name* on the entry at *index*; mark dirty."""
+        setattr(self.entries[index], field_name, value)
+        self.modified = True
+
+    def set_locked(self, index: int, field_name: str, value: bool) -> None:
+        """Set a locked_* field on the entry at *index*; mark dirty."""
         setattr(self.entries[index], field_name, value)
         self.modified = True

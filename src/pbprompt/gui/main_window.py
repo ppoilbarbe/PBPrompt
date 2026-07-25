@@ -767,8 +767,12 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         idx = self.tableView.indexAt(pos)
         if idx.isValid():
             source_idx = self._proxy_model.mapToSource(idx)
-            if source_idx.column() == int(Column.IMAGE):
+            column = source_idx.column()
+            if column == int(Column.IMAGE):
                 self._show_image_context_menu(pos, source_idx)
+                return
+            if column in (int(Column.LOCAL), int(Column.ENGLISH)):
+                self._show_text_context_menu(pos, idx, source_idx)
                 return
 
         menu = QMenu(self.tableView)
@@ -789,6 +793,62 @@ class MainWindow(QMainWindow, Ui_MainWindow):
         act_paste.triggered.connect(self.tableView._do_paste)
 
         menu.exec(self.tableView.viewport().mapToGlobal(pos))
+
+    def _show_text_context_menu(
+        self, pos: object, idx: object, source_idx: object
+    ) -> None:
+        """Show the context menu for a LOCAL/ENGLISH cell (adds lock/unlock)."""
+        from PySide6.QtCore import QModelIndex  # noqa: PLC0415
+
+        if not isinstance(idx, QModelIndex) or not isinstance(source_idx, QModelIndex):
+            return
+
+        _ = self._
+        column = Column(source_idx.column())
+
+        selected_proxy = self.tableView.selectionModel().selectedRows()
+        selected_proxy_rows = {i.row() for i in selected_proxy}
+        if idx.row() in selected_proxy_rows:
+            rows = sorted(
+                {self._proxy_model.mapToSource(i).row() for i in selected_proxy}
+            )
+        else:
+            rows = [source_idx.row()]
+
+        any_unlocked = any(not self._source_model.is_locked(r, column) for r in rows)
+        any_locked = any(self._source_model.is_locked(r, column) for r in rows)
+
+        menu = QMenu(self.tableView)
+        act_copy = menu.addAction(_("Copy"))
+        act_copy.setShortcut(QKeySequence(QKeySequence.StandardKey.Copy))
+        act_cut = menu.addAction(_("Cut"))
+        act_cut.setShortcut(QKeySequence(QKeySequence.StandardKey.Cut))
+        act_paste = menu.addAction(_("Paste"))
+        act_paste.setShortcut(QKeySequence(QKeySequence.StandardKey.Paste))
+        act_copy.triggered.connect(self.tableView._do_copy)
+        act_cut.triggered.connect(self.tableView._do_cut)
+        act_paste.triggered.connect(self.tableView._do_paste)
+
+        menu.addSeparator()
+        act_lock = menu.addAction(_("Lock translation"))
+        act_unlock = menu.addAction(_("Unlock translation"))
+        act_lock.setEnabled(any_unlocked)
+        act_unlock.setEnabled(any_locked)
+        act_lock.triggered.connect(
+            lambda: self._set_locked_for_rows(rows, column, True)
+        )
+        act_unlock.triggered.connect(
+            lambda: self._set_locked_for_rows(rows, column, False)
+        )
+
+        menu.exec(self.tableView.viewport().mapToGlobal(pos))
+
+    def _set_locked_for_rows(
+        self, rows: list[int], column: Column, value: bool
+    ) -> None:
+        """Lock/unlock translation for *column* on every row in *rows*."""
+        for row in rows:
+            self._source_model.set_locked(row, column, value)
 
     # ------------------------------------------------------------------
     # Image operations
@@ -1172,10 +1232,19 @@ class MainWindow(QMainWindow, Ui_MainWindow):
 
         lang = self._config.translation_language or system_language()
         translated = 0
+        skipped = 0
         for proxy_idx in selected:
             source_idx = self._proxy_model.mapToSource(proxy_idx)
             row = source_idx.row()
             entry = self._collection.entries[row]
+
+            if to_english and entry.locked_english:
+                skipped += 1
+                continue
+            if not to_english and entry.locked_local:
+                skipped += 1
+                continue
+
             try:
                 if to_english:
                     result = translator.to_english(entry.local, source_language=lang)
@@ -1201,10 +1270,14 @@ class MainWindow(QMainWindow, Ui_MainWindow):
                 )
                 break
 
-        if translated:
-            self.statusBar().showMessage(
-                self._("Translated {n} row(s)").format(n=translated), 4000
-            )
+        if translated or skipped:
+            if skipped:
+                msg = self._("Translated {n} row(s), {s} skipped (locked)").format(
+                    n=translated, s=skipped
+                )
+            else:
+                msg = self._("Translated {n} row(s)").format(n=translated)
+            self.statusBar().showMessage(msg, 4000)
 
     # ------------------------------------------------------------------
     # Dialogs

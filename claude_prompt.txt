@@ -69,6 +69,23 @@ Required features:
   by the service. Processing stops at the first error. Rows already translated before
   the error keep their result. The original text is never copied in place of a missing
   translation.
+- Translation locking: each Local/English cell can be individually locked to mark it as
+  a reference text that must never be overwritten by an automatic translation, without
+  ever preventing manual editing.
+  * A locked cell is painted with a light red background (via Qt.ItemDataRole.BackgroundRole
+    on PromptTableModel.data(); QStyledItemDelegate.initStyleOption() picks this up
+    automatically, so MultiLineDelegate.paint() needed no change). Selection highlight
+    still takes precedence when the cell is selected.
+  * Right-clicking a Local/English cell shows "Lock translation" / "Unlock translation"
+    entries (in addition to Copy/Cut/Paste). Applies to every selected row when the
+    clicked cell is part of the current selection, otherwise to that row only. The
+    action that is a no-op for every affected row is grayed out (e.g. "Lock" is disabled
+    if all target rows are already locked).
+  * F6/F7 (_on_translate): a row whose destination cell (English for F6, Local for F7)
+    is locked is skipped silently — no per-row dialog. The check happens BEFORE calling
+    the translator, to avoid wasting an API call on a result that would be discarded.
+    The status bar reports both counts, e.g. "Translated {n} row(s), {s} skipped
+    (locked)".
 - The primary storage format is SQLite (.sqlite). YAML files are used only for
   import/export (no direct YAML save).
 - Each row is an entry in the "prompts" table with columns:
@@ -83,16 +100,19 @@ Required features:
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         ai TEXT NOT NULL DEFAULT '', "group" TEXT NOT NULL DEFAULT '',
         name TEXT NOT NULL DEFAULT '', local TEXT NOT NULL DEFAULT '',
-        english TEXT NOT NULL DEFAULT '')
+        english TEXT NOT NULL DEFAULT '',
+        locked_local INTEGER NOT NULL DEFAULT 0, locked_english INTEGER NOT NULL DEFAULT 0)
   WAL mode enabled (PRAGMA journal_mode=WAL). Row factory = sqlite3.Row.
 - Logic for opening a SQLite file (PromptCollection.load):
   * If the "pbprompt" table does not exist → ValueError("Not a PBPrompt database: {path}")
     The UI catches ValueError separately and displays the error message + path
     (could not open file:\n{path}\n\n{error}) then loads an empty collection.
   * If "pbprompt" exists but the "prompts" table is missing columns →
-    ALTER TABLE ADD COLUMN "col" TEXT NOT NULL DEFAULT "" for each missing column,
-    then update the version. Return the list of added columns.
-  * Read all rows with SELECT ai, "group", name, local, english FROM prompts ORDER BY id.
+    ALTER TABLE ADD COLUMN "col" TEXT NOT NULL DEFAULT "" for each missing TEXT column,
+    "col" INTEGER NOT NULL DEFAULT 0 for each missing locked_* column, then update the
+    version. Return the list of added columns.
+  * Read all rows with SELECT ai, "group", name, local, english, locked_local,
+    locked_english FROM prompts ORDER BY id.
 - Saving (PromptCollection.save): creates/updates the SQLite file via
   _create_schema (CREATE TABLE IF NOT EXISTS) + DELETE FROM prompts + INSERT for
   each entry + INSERT OR REPLACE INTO pbprompt key='version'.
@@ -106,6 +126,10 @@ Required features:
   * After import, set_collection() is called to refresh the Qt display.
 - YAML export (File menu → Export YAML…):
   * All columns in PROMPTS_COLUMNS are always written, even if empty.
+  * The locked_local/locked_english booleans (PROMPTS_BOOL_COLUMNS) are also written,
+    but kept out of PROMPTS_COLUMNS since the latter also serves as the deduplication
+    key in import_yaml — a locked flag must not make an otherwise-identical entry
+    count as distinct.
   * The .yaml extension is added automatically if the name does not end in .yaml or .yml.
 - The constant PROMPTS_COLUMNS: tuple[str, ...] = ("ai", "group", "name", "local", "english")
   is the single source of truth for column order in SQL, YAML, and the display.

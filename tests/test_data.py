@@ -11,6 +11,7 @@ import pytest
 from pbprompt.data import (
     _SQL_CREATE_PBPROMPT,
     PROMPTS_BLOB_COLUMNS,
+    PROMPTS_BOOL_COLUMNS,
     PROMPTS_COLUMNS,
     PromptCollection,
     PromptEntry,
@@ -23,7 +24,26 @@ class TestPromptEntry:
     def test_to_dict_roundtrip(self) -> None:
         entry = PromptEntry(ai="A", group="G", name="N", local="L", english="E")
         d = entry.to_dict()
-        assert d == {"ai": "A", "group": "G", "name": "N", "local": "L", "english": "E"}
+        assert d == {
+            "ai": "A",
+            "group": "G",
+            "name": "N",
+            "local": "L",
+            "english": "E",
+            "locked_local": False,
+            "locked_english": False,
+        }
+
+    def test_to_dict_includes_locked_flags(self) -> None:
+        entry = PromptEntry(ai="A", locked_local=True, locked_english=False)
+        d = entry.to_dict()
+        assert d["locked_local"] is True
+        assert d["locked_english"] is False
+
+    def test_from_dict_locked_flags(self) -> None:
+        entry = PromptEntry.from_dict({"ai": "X", "locked_local": True})
+        assert entry.locked_local is True
+        assert entry.locked_english is False
 
     def test_from_dict_missing_keys(self) -> None:
         entry = PromptEntry.from_dict({"ai": "GPT"})
@@ -117,6 +137,14 @@ class TestPromptCollection:
         assert col.entries[0].ai == "new"
         assert col.modified
 
+    def test_set_locked(self) -> None:
+        col = PromptCollection(entries=[PromptEntry(ai="X")])
+        col.modified = False
+        col.set_locked(0, "locked_english", True)
+        assert col.entries[0].locked_english is True
+        assert col.entries[0].locked_local is False
+        assert col.modified
+
     def test_save_and_load(self, tmp_path: Path) -> None:
         path = tmp_path / "test.sqlite"
         col = PromptCollection(
@@ -130,6 +158,14 @@ class TestPromptCollection:
         assert loaded.entries[0].ai == "GPT"
         assert loaded.entries[0].english == "E"
         assert not loaded.modified
+
+    def test_save_and_load_preserves_locked_flags(self, tmp_path: Path) -> None:
+        path = tmp_path / "locked.sqlite"
+        entry = PromptEntry(ai="X", locked_local=True, locked_english=False)
+        PromptCollection(entries=[entry]).save(path)
+        loaded = PromptCollection.load(path)
+        assert loaded.entries[0].locked_local is True
+        assert loaded.entries[0].locked_english is False
 
     def test_save_and_load_preserves_blobs(self, tmp_path: Path) -> None:
         raw_image = b"fake PNG bytes"
@@ -222,7 +258,11 @@ class TestSchemaHelpers:
         conn = _connect(path)
         added = _migrate_prompts_table(conn)
         conn.close()
-        expected = set(PROMPTS_COLUMNS[1:]) | set(PROMPTS_BLOB_COLUMNS)
+        expected = (
+            set(PROMPTS_COLUMNS[1:])
+            | set(PROMPTS_BLOB_COLUMNS)
+            | set(PROMPTS_BOOL_COLUMNS)
+        )
         assert set(added) == expected
 
     def test_load_triggers_migration_and_updates_version(self, tmp_path: Path) -> None:

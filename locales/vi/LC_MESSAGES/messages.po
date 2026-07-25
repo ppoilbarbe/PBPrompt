@@ -4,7 +4,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version:  PBPrompt\n"
+"Project-Id-Version: PBPrompt\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2001-01-01 00:00+0000\n"
 "PO-Revision-Date: 2026-01-01 00:00+0000\n"
@@ -451,6 +451,14 @@ msgstr "Cắt"
 msgid "Paste"
 msgstr "Dán"
 
+# ==AUTO== Automatically translated
+msgid "Lock translation"
+msgstr "Khóa bản dịch"
+
+# ==AUTO== Automatically translated
+msgid "Unlock translation"
+msgstr "Mở khóa bản dịch"
+
 #, python-brace-format
 msgid "Thumbnails refreshed: {n} image(s) updated"
 msgstr "Đã làm mới hình thu nhỏ: {n} ảnh được cập nhật"
@@ -543,6 +551,11 @@ msgid ""
 msgstr ""
 "Dịch thất bại:\n"
 "{error}"
+
+# ==AUTO== Automatically translated
+#, python-brace-format
+msgid "Translated {n} row(s), {s} skipped (locked)"
+msgstr "Đã dịch {n} hàng, bỏ qua {s} (đã khóa)"
 
 #, python-brace-format
 msgid "Translated {n} row(s)"

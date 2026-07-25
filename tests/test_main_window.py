@@ -447,3 +447,150 @@ class TestImportExport:
             "PySide6.QtWidgets.QFileDialog.getSaveFileName", return_value=("", "")
         ):
             win._on_export_yaml()  # noqa: SLF001
+
+
+# ---------------------------------------------------------------------------
+# Translation locking
+# ---------------------------------------------------------------------------
+
+
+class TestTranslationLock:
+    def _reset_entries(self, win, entries) -> None:
+        win._collection.entries = entries  # noqa: SLF001
+        win._source_model.beginResetModel()  # noqa: SLF001
+        win._source_model.endResetModel()  # noqa: SLF001
+
+    def _select_rows(self, win, rows: list[int]) -> None:
+        from PySide6.QtCore import QItemSelectionModel
+
+        sel_model = win.tableView.selectionModel()
+        sel_model.clearSelection()
+        for row in rows:
+            sel_model.select(
+                win._proxy_model.index(row, 0),  # noqa: SLF001
+                QItemSelectionModel.SelectionFlag.Select
+                | QItemSelectionModel.SelectionFlag.Rows,
+            )
+
+    def test_set_locked_for_rows(self, win) -> None:
+        """_set_locked_for_rows toggles the lock flag on every given row."""
+        from pbprompt.data import PromptEntry
+        from pbprompt.gui.models import Column
+
+        self._reset_entries(win, [PromptEntry(ai="A"), PromptEntry(ai="B")])
+
+        win._set_locked_for_rows([0, 1], Column.ENGLISH, True)  # noqa: SLF001
+        assert win._collection.entries[0].locked_english is True  # noqa: SLF001
+        assert win._collection.entries[1].locked_english is True  # noqa: SLF001
+
+        win._set_locked_for_rows([0], Column.ENGLISH, False)  # noqa: SLF001
+        assert win._collection.entries[0].locked_english is False  # noqa: SLF001
+        assert win._collection.entries[1].locked_english is True  # noqa: SLF001
+
+    class _FakeMenu:
+        """Stand-in for QMenu: real QAction objects, but exec() never blocks.
+
+        QMenu.exec() opens a real (modal) native event loop even under the
+        offscreen QPA platform, which never returns in a headless test run.
+        Patching QMenu.exec itself does not intercept the call — PySide6
+        dispatches it through the C++ vtable regardless of the Python-level
+        class attribute — so the QMenu class itself must be swapped out.
+        """
+
+        last: TestTranslationLock._FakeMenu | None = None
+
+        def __init__(self, *args, **kwargs) -> None:
+            self._actions: list = []
+            TestTranslationLock._FakeMenu.last = self
+
+        def addAction(self, text):  # noqa: N802
+            from PySide6.QtGui import QAction
+
+            act = QAction(text)
+            self._actions.append(act)
+            return act
+
+        def addSeparator(self):  # noqa: N802
+            from PySide6.QtGui import QAction
+
+            sep = QAction()
+            sep.setSeparator(True)
+            self._actions.append(sep)
+            return sep
+
+        def actions(self):
+            return self._actions
+
+        def exec(self, *args, **kwargs):
+            return None
+
+    def test_text_context_menu_enabled_state(self, win) -> None:
+        """Lock/unlock actions are grayed out based on the current lock state."""
+        from PySide6.QtCore import QPoint
+
+        from pbprompt.data import PromptEntry
+        from pbprompt.gui.models import Column
+
+        self._reset_entries(win, [PromptEntry(ai="A", local="l", english="e")])
+        proxy_idx = win._proxy_model.index(0, int(Column.LOCAL))  # noqa: SLF001
+        source_idx = win._proxy_model.mapToSource(proxy_idx)  # noqa: SLF001
+
+        def enabled_states() -> dict[str, bool]:
+            with patch("pbprompt.gui.main_window.QMenu", self._FakeMenu):
+                win._show_text_context_menu(QPoint(0, 0), proxy_idx, source_idx)  # noqa: SLF001
+            acts = [a for a in self._FakeMenu.last.actions() if not a.isSeparator()]
+            return {
+                "lock_enabled": acts[-2].isEnabled(),
+                "unlock_enabled": acts[-1].isEnabled(),
+            }
+
+        assert enabled_states() == {"lock_enabled": True, "unlock_enabled": False}
+
+        win._source_model.set_locked(0, Column.LOCAL, True)  # noqa: SLF001
+        assert enabled_states() == {"lock_enabled": False, "unlock_enabled": True}
+
+    def test_translate_to_english_skips_locked_row(self, win) -> None:
+        """_on_translate(to_english=True) skips rows with locked_english=True."""
+        from pbprompt.data import PromptEntry
+
+        self._reset_entries(
+            win,
+            [
+                PromptEntry(ai="A", local="bonjour", english=""),
+                PromptEntry(ai="B", local="salut", english="", locked_english=True),
+            ],
+        )
+        self._select_rows(win, [0, 1])
+
+        mock_translator = MagicMock()
+        mock_translator.to_english.return_value = "hello"
+
+        with patch("pbprompt.translate.get_translator", return_value=mock_translator):
+            win._on_translate(to_english=True)  # noqa: SLF001
+
+        assert mock_translator.to_english.call_count == 1
+        assert win._collection.entries[0].english == "hello"  # noqa: SLF001
+        assert win._collection.entries[1].english == ""  # noqa: SLF001
+
+    def test_translate_from_english_skips_locked_row(self, win) -> None:
+        """_on_translate(to_english=False) skips rows with locked_local=True."""
+        from pbprompt.data import PromptEntry
+
+        self._reset_entries(
+            win,
+            [
+                PromptEntry(ai="A", local="", english="hello", locked_local=True),
+                PromptEntry(ai="B", local="", english="hi"),
+            ],
+        )
+        self._select_rows(win, [0, 1])
+
+        mock_translator = MagicMock()
+        mock_translator.from_english.return_value = "salut"
+
+        with patch("pbprompt.translate.get_translator", return_value=mock_translator):
+            win._on_translate(to_english=False)  # noqa: SLF001
+
+        assert mock_translator.from_english.call_count == 1
+        assert win._collection.entries[0].local == ""  # noqa: SLF001
+        assert win._collection.entries[1].local == "salut"  # noqa: SLF001

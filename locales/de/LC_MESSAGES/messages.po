@@ -4,7 +4,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version:  PBPrompt\n"
+"Project-Id-Version: PBPrompt\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2001-01-01 00:00+0000\n"
 "PO-Revision-Date: 2026-01-01 00:00+0000\n"
@@ -456,6 +456,14 @@ msgstr "Ausschneiden"
 msgid "Paste"
 msgstr "Einfügen"
 
+# ==AUTO== Automatically translated
+msgid "Lock translation"
+msgstr "Übersetzung sperren"
+
+# ==AUTO== Automatically translated
+msgid "Unlock translation"
+msgstr "Übersetzung entsperren"
+
 #, python-brace-format
 msgid "Thumbnails refreshed: {n} image(s) updated"
 msgstr "Miniaturbilder aktualisiert: {n} Bild(er) erneuert"
@@ -548,6 +556,11 @@ msgid ""
 msgstr ""
 "Übersetzung fehlgeschlagen:\n"
 "{error}"
+
+# ==AUTO== Automatically translated
+#, python-brace-format
+msgid "Translated {n} row(s), {s} skipped (locked)"
+msgstr "{n} Zeile(n) übersetzt, {s} übersprungen (gesperrt)"
 
 #, python-brace-format
 msgid "Translated {n} row(s)"

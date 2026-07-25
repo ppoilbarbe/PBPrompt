@@ -322,6 +322,67 @@ class TestPromptTableModel:
         result = model.setData(big_idx, "x", Qt.ItemDataRole.EditRole)
         assert result is False
 
+    def test_data_background_role_unlocked(self, model: Any) -> None:
+        from PySide6.QtCore import Qt
+
+        from pbprompt.gui.models import Column
+
+        idx = model.index(0, int(Column.LOCAL))
+        assert model.data(idx, Qt.ItemDataRole.BackgroundRole) is None
+
+    def test_data_background_role_locked(self, model: Any) -> None:
+        from PySide6.QtCore import Qt
+
+        from pbprompt.gui.models import Column
+
+        model.set_locked(0, Column.LOCAL, True)
+        idx = model.index(0, int(Column.LOCAL))
+        assert model.data(idx, Qt.ItemDataRole.BackgroundRole) is not None
+
+    def test_data_background_role_other_column(self, model: Any) -> None:
+        """BackgroundRole is not defined for non-lockable columns (AI, GROUP, ...)."""
+        from PySide6.QtCore import Qt
+
+        idx = model.index(0, 0)  # AI column
+        assert model.data(idx, Qt.ItemDataRole.BackgroundRole) is None
+
+    def test_is_locked_default_false(self, model: Any) -> None:
+        from pbprompt.gui.models import Column
+
+        assert model.is_locked(0, Column.LOCAL) is False
+        assert model.is_locked(0, Column.ENGLISH) is False
+
+    def test_is_locked_out_of_range_row(self, model: Any) -> None:
+        from pbprompt.gui.models import Column
+
+        assert model.is_locked(999, Column.LOCAL) is False
+
+    def test_is_locked_non_lockable_column(self, model: Any) -> None:
+        from pbprompt.gui.models import Column
+
+        assert model.is_locked(0, Column.AI) is False
+
+    def test_set_locked_toggles_and_emits(self, model: Any, qtbot) -> None:
+        from pbprompt.gui.models import Column
+
+        with qtbot.waitSignal(model.dataChanged, timeout=1000):
+            model.set_locked(0, Column.ENGLISH, True)
+        assert model.is_locked(0, Column.ENGLISH) is True
+        assert model.collection.entries[0].locked_english is True
+        assert model.collection.modified is True
+
+    def test_set_locked_out_of_range_row_is_noop(self, model: Any) -> None:
+        from pbprompt.gui.models import Column
+
+        model.set_locked(999, Column.LOCAL, True)  # must not raise
+
+    def test_set_locked_non_lockable_column_is_noop(self, model: Any) -> None:
+        from pbprompt.gui.models import Column
+
+        model.set_locked(0, Column.AI, True)  # must not raise
+        assert model.collection.entries[0].locked_local is False
+        assert model.collection.entries[0].locked_english is False
+
     def test_flags_invalid_index(self, model: Any) -> None:
         from PySide6.QtCore import QModelIndex, Qt
 

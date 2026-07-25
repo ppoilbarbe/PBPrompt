@@ -96,12 +96,18 @@ PROMPTS_COLUMNS = ("ai", "group", "name", "local", "english")
   Text columns only — single source of truth for SQL, YAML and display order.
 PROMPTS_BLOB_COLUMNS = ("image", "thumbnail")
   Stored as SQLite BLOBs; image exported as Base64 in YAML; thumbnail not exported.
+PROMPTS_BOOL_COLUMNS = ("locked_local", "locked_english")
+  Stored as SQLite INTEGER 0/1; kept out of PROMPTS_COLUMNS (used as the import_yaml
+  dedup key) so a locked flag never makes an otherwise-identical entry look distinct.
 
 PromptEntry(dataclass)
   Fields: ai, group, name, image (bytes|None), thumbnail (bytes|None),
-          local, english  (all str default ""; bytes default None)
-  to_dict() → encodes image as base64 ASCII if present; omits None image
-  from_dict() → decodes base64 image if present; ignores unknown keys
+          local, english, locked_local, locked_english
+          (str fields default ""; bytes default None; bool fields default False)
+  to_dict() → encodes image as base64 ASCII if present; omits None image; always
+              includes locked_local/locked_english as bool
+  from_dict() → decodes base64 image if present; ignores unknown keys; locked_* default
+                False if absent
 
 PromptCollection
   entries: list[PromptEntry]
@@ -113,7 +119,8 @@ PromptCollection
                   (raises ValueError if absent), auto-migrates missing columns,
                   reads all rows ORDER BY id
     save(path?) → CREATE TABLE IF NOT EXISTS + DELETE + INSERT + version stamp
-    Migration: TEXT columns get NOT NULL DEFAULT ""; BLOB columns get no DEFAULT.
+    Migration: TEXT columns get NOT NULL DEFAULT ""; BLOB columns get no DEFAULT;
+               BOOL columns (INTEGER) get NOT NULL DEFAULT 0.
 
   YAML I/O:
     import_yaml(path, replace=False, thumbnail_factory=None) → tuple[int, int]
@@ -124,7 +131,7 @@ PromptCollection
     export_yaml(path) → writes YAML 1.2 list of dicts; full image as base64; no thumbnail.
 
   Mutation helpers (called from Qt model):
-    append(), remove_at(), remove_indices(), update_field()
+    append(), remove_at(), remove_indices(), update_field(), set_locked()
 
 SQLite schema:
   CREATE TABLE pbprompt (key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '')
@@ -134,7 +141,8 @@ SQLite schema:
     ai TEXT NOT NULL DEFAULT '', "group" TEXT NOT NULL DEFAULT '',
     name TEXT NOT NULL DEFAULT '',
     image BLOB, thumbnail BLOB,
-    local TEXT NOT NULL DEFAULT '', english TEXT NOT NULL DEFAULT '')
+    local TEXT NOT NULL DEFAULT '', english TEXT NOT NULL DEFAULT '',
+    locked_local INTEGER NOT NULL DEFAULT 0, locked_english INTEGER NOT NULL DEFAULT 0)
   Note: "group" is always quoted (SQL keyword).  BLOB columns are nullable, no DEFAULT.
   PRAGMA journal_mode=WAL; row_factory = sqlite3.Row.
 
@@ -222,6 +230,11 @@ Key design points:
 8. Translation: commit in-flight editor before translating via QApplication.focusWidget()
    + fw.clearFocus() (triggers FocusOut → commitData + closeEditor).
    Never use tableView.setFocus() (Qt cancels commit if target is ancestor of editor).
+   _on_translate() skips a row whose destination is locked (entry.locked_english for
+   F6, entry.locked_local for F7) BEFORE calling the translator — no wasted API call,
+   no per-row dialog (silent skip). Status bar shows both counts once done:
+   "Translated {n} row(s), {s} skipped (locked)" when skipped > 0, else the old
+   "Translated {n} row(s)" message.
 
 9. Sort state tracking:
    _sort_col (int) and _sort_order (Qt.SortOrder) are tracked explicitly in MainWindow
@@ -287,6 +300,14 @@ PromptTableModel(QAbstractTableModel)
   Editable columns: all except IMAGE.  EditRole = DisplayRole.
   IMAGE column: data() returns QPixmap via Qt.DecorationRole (from thumbnail bytes).
   set_image(source_row, full_image, thumbnail) — sets both, emits dataChanged+DecorationRole.
+  Translation locking (PromptEntry.locked_local / locked_english):
+    data(role=Qt.BackgroundRole) returns a light-red QColor for a locked LOCAL/ENGLISH
+    cell (None otherwise) — MultiLineDelegate needs no change, since
+    QStyledItemDelegate.initStyleOption() already reads BackgroundRole into
+    opt.backgroundBrush and CE_ItemViewItem paints it, still overridden by selection.
+    is_locked(row, column) / set_locked(row, column, value) — the latter emits
+    dataChanged([BackgroundRole]) + collection_modified. _LOCKED_FIELDS maps
+    Column.LOCAL/ENGLISH → "locked_local"/"locked_english".
   Signals:
     collection_modified = Signal()  — emitted when the data changes
     cell_copied = Signal(str)       — emitted after Ctrl+C copy
@@ -324,7 +345,11 @@ CurrentCellHighlightDelegate(QStyledItemDelegate)
 PromptTableView(QTableView)
   Custom subclass. setAcceptDrops(True), setDragDropMode(DropOnly).
   Handles Ctrl+C/X/V for clipboard operations.
-  Context menu: dispatches to image menu for IMAGE col, otherwise Copy/Cut/Paste.
+  Context menu (MainWindow._on_context_menu): dispatches to the image menu for IMAGE
+    col, to _show_text_context_menu (Copy/Cut/Paste + Lock/Unlock translation) for
+    LOCAL/ENGLISH cols, otherwise plain Copy/Cut/Paste. Lock/Unlock apply to every
+    selected row when the clicked cell is part of the selection, else to that row only;
+    each action is disabled when it would be a no-op for every affected row.
   Signals:
     image_activated = Signal(QModelIndex)       — double-click on IMAGE col
     image_drop_requested = Signal(object, object)  — drop: (source_idx, mime_data)
