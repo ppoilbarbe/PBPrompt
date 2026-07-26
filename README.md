@@ -39,6 +39,9 @@ or Reverso.  YAML import/export is available for interoperability.
 - **Current-cell highlight**: within a selected row, the active cell is visually distinct (coloured border)
 - Right-click context menu: **Copy / Cut / Paste** (also Ctrl+C / Ctrl+X / Ctrl+V)
 - One-click online translation of selected rows (→ English F6 / ← Local F7)
+- **Translation locking**: mark a *Local*/*English* cell as reference text
+  that automatic translation must never overwrite (context menu, shown with
+  a light red background)
 - Recent files sub-menu with auto-load of the last file on startup
 - Optional startup file on the command line (overrides auto-load)
 - **SQLite** primary storage format — `.sqlite` extension added automatically if omitted
@@ -160,6 +163,21 @@ usage: pbprompt [-h] [--version] [--log-level LEVEL] [FILE]
 
 ---
 
+## Locking translations
+
+Any **Local language** or **English** cell can be locked to mark it as a
+reference text that must never be overwritten by an automatic translation,
+without ever preventing manual editing.
+
+- Right-click a Local/English cell (or a multi-cell selection) and choose
+  **Lock translation** / **Unlock translation** from the context menu; the
+  entry is grayed out when it would be a no-op.
+- A locked cell is shown with a light red background.
+- F6/F7 skip a row whose destination cell is locked — no API call is made
+  for it — and the status bar reports how many rows were skipped.
+
+---
+
 ## YAML import / export
 
 PBPrompt stores data in **SQLite** (`.sqlite`) but can exchange data with YAML files.
@@ -195,8 +213,8 @@ On headless systems (CI) set `QT_QPA_PLATFORM=offscreen`.
 
 ## Adding a language
 
-1. Copy `locales/en/LC_MESSAGES/messages.po` to
-   `locales/<lang>/LC_MESSAGES/messages.po`.
+1. Copy `src/pbprompt/locale/en/LC_MESSAGES/messages.po` to
+   `src/pbprompt/locale/<lang>/LC_MESSAGES/messages.po`.
 2. Translate every `msgstr` entry.
 3. Compile: `make translations`.
 4. Restart PBPrompt and select the new language in **Tools › Options…**.
@@ -289,13 +307,13 @@ PBPrompt/
 │   │   ├── linux.py           # ~/.config/pbprompt/
 │   │   ├── windows.py         # %APPDATA%\pbprompt\
 │   │   └── macos.py           # ~/Library/Application Support/pbprompt/
-│   └── translate/             # Translation back-ends (deep-translator + Reverso)
-│       ├── base.py            # BaseTranslator(ABC)
-│       ├── google.py, mymemory.py, deepl.py, microsoft.py
-│       ├── yandex.py, libretranslate.py, baidu.py, papago.py
-│       ├── qcri.py, pons.py, linguee.py, reverso.py
-├── locales/                   # gettext catalogs: de, en, es, fr, it, ru, vi, zh_CN
-│   └── {lang}/LC_MESSAGES/messages.{po,mo}
+│   ├── translate/             # Translation back-ends (deep-translator + Reverso)
+│   │   ├── base.py            # BaseTranslator(ABC)
+│   │   ├── google.py, mymemory.py, deepl.py, microsoft.py
+│   │   ├── yandex.py, libretranslate.py, baidu.py, papago.py
+│   │   ├── qcri.py, pons.py, linguee.py, reverso.py
+│   └── locale/                # gettext catalogs: de, en, es, fr, it, ru, vi, zh_CN
+│       └── {lang}/LC_MESSAGES/messages.{po,mo}
 ├── tests/                     # pytest suite (4 modules, 87 tests)
 ├── docs/                      # Sphinx documentation
 ├── hooks/                     # PyInstaller runtime hooks

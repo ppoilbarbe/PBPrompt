@@ -52,7 +52,7 @@ def _ssl_binaries():
 
 
 _datas = [
-    ("locales", "locales"),
+    ("src/pbprompt/locale", "locale"),
     ("src/pbprompt/icons", "pbprompt/icons"),
     (certifi.where(), "certifi"),
 ]

@@ -73,13 +73,13 @@ builds silently return an invalid `QModelIndex` when passed an `IntEnum`.
 ## Mandatory rules — internationalisation
 
 When a translated string is **added or changed**:
-- Update **all** languages in `locales/*/LC_MESSAGES/messages.po`
+- Update **all** languages in `src/pbprompt/locale/*/LC_MESSAGES/messages.po`
 - Never leave a `msgstr` empty or unchanged in an existing `.po` file
 - Run `make translations` to recompile the `.mo` files
 
 Language resolution: `lang = config.xxx_language or system_language()`.
-Never compute the `locales/` path via `Path(__file__).parent...` outside of
-`i18n.py`. Use `get_locale_dir()` from `i18n.py` (handles PyInstaller).
+Never compute the `src/pbprompt/locale/` path via `Path(__file__).parent...`
+outside of `i18n.py`. Use `get_locale_dir()` from `i18n.py` (handles PyInstaller).
 
 ## Mandatory rules — RST documentation (Sphinx)
 

@@ -26,7 +26,7 @@ try:
 except ImportError:
     sys.exit("babel is not installed.  Run: conda install -n pbprompt babel")
 
-LOCALE_DIR = Path(__file__).parent.parent / "locales"
+LOCALE_DIR = Path(__file__).parent.parent / "src" / "pbprompt" / "locale"
 ALL_LANGS = sorted(
     p.name
     for p in LOCALE_DIR.iterdir()

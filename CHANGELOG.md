@@ -6,6 +6,8 @@ the format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [1.10.0] – 2026-07-26
+
 ### Added
 
 - Translation locking: each Local/English cell can be locked to mark it as a
@@ -22,6 +24,10 @@ the format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- Renamed the `locales/` directory to `src/pbprompt/locale/` for consistency
+  with other projects; updated all references (`Makefile`, `pbprompt.spec`,
+  `i18n.py`, `tools/po_check.py`, `tools/fix_po_files.py`, tests, `README.md`,
+  `CONTRIBUTING.md`, Sphinx documentation).
 - Renamed the `doc/` directory to `docs/` for consistency with other
   projects; updated all references (`Makefile`, `.readthedocs.yaml`, CI
   workflow, `README.md`, `CONTRIBUTING.md`, reference files).

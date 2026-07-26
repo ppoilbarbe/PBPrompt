@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 POT_DATE_SENTINEL = "2001-01-01 00:00+0000"
-locale_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("locales")
+locale_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("src/pbprompt/locale")
 
 _DATE_RE = re.compile(r'"POT-Creation-Date: [^\\"]+\\n"')
 _VER_RE = re.compile(r'"Project-Id-Version: [^\\"]+\\n"')

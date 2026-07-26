@@ -40,7 +40,7 @@ Build system (Makefile)
    * - ``make translations``
      - ``pybabel compile *.po → *.mo`` for all locales
    * - ``make pot``
-     - Extract translatable strings into ``locales/messages.pot``
+     - Extract translatable strings into ``src/pbprompt/locale/messages.pot``
    * - ``make merge-po``
      - Merge updated template into existing ``.po`` files
    * - ``make run``

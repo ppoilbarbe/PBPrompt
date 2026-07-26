@@ -21,15 +21,15 @@ logger = logging.getLogger(__name__)
 
 
 def get_locale_dir() -> Path:
-    """Return the locales directory, handling PyInstaller one-file bundles.
+    """Return the locale directory, handling PyInstaller one-file bundles.
 
     When running from a PyInstaller bundle ``sys.frozen`` is ``True`` and
     ``sys._MEIPASS`` points to the temporary extraction directory where
-    ``datas`` entries (including ``locales/``) are unpacked.
+    ``datas`` entries (including ``locale/``) are unpacked.
     """
     if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
-        return Path(sys._MEIPASS) / "locales"
-    return Path(__file__).parent.parent.parent / "locales"
+        return Path(sys._MEIPASS) / "locale"
+    return Path(__file__).parent / "locale"
 
 
 # Locale directory: resolved at import time.

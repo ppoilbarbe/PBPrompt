@@ -56,8 +56,8 @@ the conda workflow.
 
 ## Adding a new language
 
-1. Copy `locales/en/LC_MESSAGES/messages.po` to
-   `locales/<lang>/LC_MESSAGES/messages.po`.
+1. Copy `src/pbprompt/locale/en/LC_MESSAGES/messages.po` to
+   `src/pbprompt/locale/<lang>/LC_MESSAGES/messages.po`.
 2. Translate all `msgstr` entries.
 3. Add the language code to `LOCALE_LANGS` in the `Makefile`.
 4. Run `make translations` to compile.

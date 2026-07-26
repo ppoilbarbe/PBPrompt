@@ -9,7 +9,7 @@ CONDA_RUN  := conda run -n $(CONDA_ENV) --no-capture-output
 endif
 
 SRC_GUI    := src/pbprompt/gui
-LOCALES    := locales
+LOCALES    := src/pbprompt/locale
 LOCALE_LANGS := en de fr es it ru vi zh_CN
 MO_FILES     := $(foreach lang,$(LOCALE_LANGS),$(LOCALES)/$(lang)/LC_MESSAGES/messages.mo)
 
@@ -159,7 +159,7 @@ dist: all  ## Build a standalone binary with PyInstaller (named pbprompt-VERSION
 	        --onefile \
 	        --windowed \
 	        --name pbprompt \
-	        --add-data "locales:locales" \
+	        --add-data "src/pbprompt/locale:locale" \
 	        --add-data "resources:resources" \
 	        src/pbprompt/__main__.py; \
 	else \

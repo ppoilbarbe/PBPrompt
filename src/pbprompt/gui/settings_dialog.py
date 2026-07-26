@@ -23,7 +23,7 @@ _LOCALES_DIR = get_locale_dir()
 def _available_display_languages() -> list[tuple[str, str]]:
     """Return (code, label) pairs for every compiled UI translation.
 
-    Scans *locales/* for sub-directories that contain a compiled
+    Scans *locale/* for sub-directories that contain a compiled
     ``LC_MESSAGES/messages.mo`` file.  The list is sorted alphabetically by
     code so the combo box order is deterministic.  English is always included
     even if no ``.mo`` file is found (gettext falls back to the source strings).

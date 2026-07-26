@@ -201,7 +201,7 @@ Language tab
 
 * **Display language** – the UI language.  *System default* follows the OS
   locale.  Available languages are discovered automatically from the compiled
-  ``.mo`` files in ``locales/``:
+  ``.mo`` files in ``src/pbprompt/locale/``:
 
   * English (en)
   * Français (fr)
@@ -271,8 +271,8 @@ Configuration is stored in the platform-appropriate directory:
 Adding a new UI language
 ------------------------
 
-#. Copy ``locales/en/LC_MESSAGES/messages.po`` to
-   ``locales/<lang>/LC_MESSAGES/messages.po``.
+#. Copy ``src/pbprompt/locale/en/LC_MESSAGES/messages.po`` to
+   ``src/pbprompt/locale/<lang>/LC_MESSAGES/messages.po``.
 #. Translate each ``msgstr`` entry.
 #. Add the language code to ``LOCALE_LANGS`` in the ``Makefile``.
 #. Run ``make translations`` to compile the ``.po`` file to ``.mo``.
@@ -288,5 +288,5 @@ Known limitations
 * **DeepL / Yandex / Microsoft** require a paid or free-tier API key.
 * **LibreTranslate** requires a running instance; the default public endpoint
   may need an API key.
-* The compiled ``.mo`` files in ``locales/**/*.mo`` are not committed to the
-  repository.  Run ``make all`` after cloning to generate them.
+* The compiled ``.mo`` files in ``src/pbprompt/locale/**/*.mo`` are not
+  committed to the repository.  Run ``make all`` after cloning to generate them.

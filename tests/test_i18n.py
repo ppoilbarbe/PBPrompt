@@ -14,10 +14,10 @@ class TestGetLocaleDir:
         result = get_locale_dir()
         assert isinstance(result, Path)
 
-    def test_contains_locales(self) -> None:
+    def test_contains_locale(self) -> None:
         from pbprompt.i18n import get_locale_dir
 
-        assert "locales" in str(get_locale_dir())
+        assert "locale" in str(get_locale_dir())
 
     def test_frozen_path(self, tmp_path: Path) -> None:
         from pbprompt import i18n
@@ -28,7 +28,7 @@ class TestGetLocaleDir:
             patch.object(sys, "_MEIPASS", meipass, create=True),
         ):
             result = i18n.get_locale_dir()
-        assert str(result) == str(Path(meipass) / "locales")
+        assert str(result) == str(Path(meipass) / "locale")
 
 
 class TestSetupI18n:
