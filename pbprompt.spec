@@ -57,6 +57,13 @@ _datas = [
     (certifi.where(), "certifi"),
 ]
 
+# Native per-platform icon (synced from PBIcons via tools/update_icons.py).
+_icons = {
+    "win32": "src/pbprompt/icons/pbprompt.ico",
+    "darwin": "src/pbprompt/icons/pbprompt.icns",
+}
+icon = _icons.get(sys.platform)
+
 # Conda fonts: bundled to guarantee identical rendering across machines.
 # On Linux, fontconfig resolves fonts via absolute paths written into fonts.conf
 # at build time; those paths do not exist on the target machine.
@@ -99,4 +106,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
+    icon=icon,
 )

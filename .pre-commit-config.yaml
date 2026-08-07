@@ -8,6 +8,7 @@ repos:
         args: [--fix=lf]
       - id: check-merge-conflict
       - id: check-added-large-files
+        args: [--maxkb=1500]  # pbprompt.icns (PBIcons) is ~1.1 MB
       - id: check-yaml
       - id: check-toml
       - id: check-json

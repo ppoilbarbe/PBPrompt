@@ -18,7 +18,7 @@ DIST_DIR   := dist
 
 .DEFAULT_GOAL := help
 
-.PHONY: all translations run dist clean lint format test test-cov docs help version bump-patch bump-minor bump-major srcdist venv pyvenv pot merge-po hooks
+.PHONY: all translations run dist clean lint format test test-cov docs help version bump-patch bump-minor bump-major srcdist venv pyvenv pot merge-po hooks update-icons
 
 all: translations  ## Compile translations (.po → .mo)
 
@@ -70,6 +70,12 @@ merge-po: pot  ## Merge new strings into .po files
 	        -D messages --no-fuzzy-matching; \
 	done
 	$(CONDA_RUN) python tools/fix_po_files.py $(LOCALES)
+
+# ---------------------------------------------------------------------------
+# Icons
+# ---------------------------------------------------------------------------
+update-icons:  ## Sync SVG icons and app icons (.ico/.icns) from PBIcons
+	$(CONDA_RUN) python tools/update_icons.py
 
 # ---------------------------------------------------------------------------
 # Linting / formatting

@@ -6,6 +6,24 @@ the format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- **Packaging**: the PyInstaller build now embeds a native icon
+  (`pbprompt.ico` on Windows, `pbprompt.icns` on macOS), synced from the
+  PBIcons reference project.
+
+### Changed
+
+- **Icons**: `make update-icons` (new target, backed by the new
+  `tools/update_icons.py`) syncs the toolbar/action SVG icons and the new
+  `pbprompt.ico`/`pbprompt.icns` byte-for-byte from the PBIcons reference
+  project (local checkout or GitHub).
+- **Toolbar icons**: `delete.svg`, `duplicate.svg`, `help-about.svg`,
+  `open.svg`, `preferences-system.svg`, `quit.svg`, `zoom-fit.svg`,
+  `zoom-height.svg`, `zoom-in.svg`, `zoom-original.svg`, `zoom-out.svg` and
+  `zoom-width.svg` refreshed from PBIcons, dropping a stale
+  `style="width:100%;height:100%"` override no longer present upstream.
+
 ## [1.10.0] – 2026-07-26
 
 ### Added
