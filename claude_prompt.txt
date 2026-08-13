@@ -507,9 +507,10 @@ description (grep on ## in the Makefile).
 - Ruff configuration in pyproject.toml (line-length=88, per-file ignores for Qt files).
 - GitHub Actions (.github/workflows/ci.yml):
   * concurrency: cancel-in-progress for same-ref runs.
-  * Jobs: test (matrix 3.11/3.12), hooks (parallel to test, has pre-commit cache),
-    docs (needs: test), build-linux/windows/macos (needs: [test, hooks]), release.
-  * NOCONDA=1 for all make invocations (conda env already active in CI).
+  * Jobs: test (python 3.12, pinned via pixi), hooks (parallel to test, has pre-commit
+    cache), docs (needs: test), build-linux/windows/macos (needs: [test, hooks]), release.
+  * Each job sets up the environment via prefix-dev/setup-pixi (activate-environment: true).
+  * NOCONDA=1 for all make invocations (pixi env already active in CI).
 - REQUIRED before any commit or release: run `pre-commit run --all-files` on the full
   working tree (not just staged files) and verify all hooks pass. Never publish a
   version if this command returns a non-zero exit code or has modified files.
@@ -629,10 +630,9 @@ Critical points for PyInstaller artefacts in CI:
 
 13) Documentation and scripts
 - README.md with:
-  * Installation section with conda (conda-forge + pip install deep-translator +
-    pip install -e . --no-deps) and with venv/pip.
-    Note: pip install -e . --no-deps is required in a conda environment to avoid
-    reinstalling packages already managed by conda.
+  * Installation section with pixi (conda-forge deps + deep-translator via
+    [tool.pixi.pypi-dependencies]; `make venv` installs pixi if absent then
+    runs `pixi install`) and with venv/pip.
   * "Running / Command-line options" section: option table with detailed behaviour of
     the FILE argument (priority over autoload, error dialog + empty list).
   * "Version management" section: make bump-patch/minor/major, direct script, example.
@@ -650,8 +650,9 @@ Critical points for PyInstaller artefacts in CI:
     including the system /etc/fonts/fonts.conf; sets FONTCONFIG_FILE; calls
     FcFini()/FcInit() via ctypes to reinitialise fontconfig before Qt loads.
 - pbprompt.spec: PyInstaller spec file committed to the repository.
-  Bundles: locales/, src/pbprompt/icons/, certifi CA bundle, $CONDA_PREFIX/fonts/
-  (conda font packages — requires fonts-conda-ecosystem in the conda environment).
+  Bundles: locales/, src/pbprompt/icons/, certifi CA bundle, sys.prefix/fonts/
+  (fonts-conda-ecosystem, resolved from the pixi environment — sys.prefix points to
+  .pixi/envs/default, or the detached-environments target under ~/PIXI/ if configured).
   Runtime hooks: hooks/rthook_ssl.py, hooks/rthook_fonts.py.
 - Sphinx documentation in docs/.
 - Makefile with targets: all, translations, pot, merge-po, run, lint, format, test,
@@ -722,11 +723,13 @@ Critical points for PyInstaller artefacts in CI:
       return Path(sys._MEIPASS) / "pbprompt" / "icons"  (frozen)
       return Path(__file__).parent.parent / "icons"      (normal)
     Never compute the icons path via Path(__file__).parent... in other modules.
-  * Conda fonts are bundled via:
+  * Conda-forge fonts are bundled via:
       _conda_fonts = os.path.join(sys.prefix, "fonts")
       if os.path.isdir(_conda_fonts):
           _datas += [(_conda_fonts, "fonts")]
-    Requires fonts-conda-ecosystem to be installed in the conda env at build time.
+    Requires fonts-conda-ecosystem to be installed in the pixi env at build time
+    (sys.prefix = .pixi/envs/default, or the detached-environments target under
+    ~/PIXI/ if configured).
 
 Font handling in frozen builds — critical points:
   The libfontconfig.so bundled by PyInstaller has its default config path hardcoded

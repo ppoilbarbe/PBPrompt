@@ -14,16 +14,15 @@ Setting up the development environment
    pre-commit install
    make all
 
-With **conda**:
+With **pixi** (recommended — resolves conda-forge and PyPI dependencies together):
 
 .. code-block:: bash
 
-   conda create -n pbprompt-dev python=3.12 pyside6 ruamel.yaml platformdirs requests babel pytest-xvfb
-   conda activate pbprompt-dev
-   pip install deep-translator
-   pip install -e ".[dev]" --no-deps
-   pre-commit install
-   make all
+   git clone https://github.com/pbsoft/pbprompt.git
+   cd pbprompt
+   make venv          # installs pixi if absent, then `pixi install`
+   pixi run pre-commit install
+   pixi run make all
 
 
 Build system (Makefile)
@@ -72,7 +71,7 @@ Build system (Makefile)
    * - ``make bump-major``
      - Bump major version (1.1.0 → 2.0.0)
    * - ``make venv``
-     - Create conda environment ``pbprompt`` from ``environment.yml``
+     - Install pixi (if absent) and sync the project environment
    * - ``make pyvenv``
      - Create Python virtual environment ``pypbprompt`` with all deps via pip
    * - ``make help``

@@ -112,12 +112,15 @@ One push = one commit. The commit message summarises **all** included changes.
 Update `CHANGELOG.md` with a `## [X.Y.Z] – YYYY-MM-DD` section (Added /
 Changed / Fixed). The CI pipeline extracts release notes from this file.
 
-## Installation (conda environment)
+## Installation (pixi environment)
 
 ```
-pip install deep-translator
-pip install -e . --no-deps    # --no-deps required: do not reinstall conda packages
+pixi install
 ```
+
+`pixi.lock` is committed; `.pixi/` (the project-local environment) is gitignored.
+Run project commands via `pixi run <command>` (or `make <target>`, which wraps
+`pixi run` through the `CONDA_RUN` variable unless `NOCONDA=1`).
 
 ## Reference file maintenance — REQUIRED
 

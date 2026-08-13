@@ -55,37 +55,29 @@ or Reverso.  YAML import/export is available for interoperability.
 
 ## Installation
 
-### With conda (recommended)
+### With pixi (recommended)
 
-Most dependencies are available on **conda-forge**; only `deep-translator`
-requires pip.
+Most dependencies come from **conda-forge**; only `deep-translator` comes
+from PyPI. [pixi](https://pixi.sh) resolves and locks both in a single
+environment.
 
 ```bash
 # Clone
 git clone <repo-url> PBPrompt && cd PBPrompt
 
-# Create and activate the environment
-conda create -n pbprompt python=3.11
-conda activate pbprompt
+# Install pixi (if absent) and sync the project environment
+make venv
 
-# Install all conda-available dependencies
-conda install -c conda-forge \
-    pyside6 "ruamel.yaml" platformdirs requests \
-    pytest pytest-qt ruff pre-commit mypy \
-    sphinx sphinx-rtd-theme
-
-# Install the one package not on conda-forge
-pip install deep-translator
-
-# Install PBPrompt itself (editable)
-pip install -e . --no-deps
-
-# Compile translations
-make translations          # or: ./tools/compile_translations.sh
+# Run commands via pixi
+pixi run pbprompt
+# or activate a shell:
+pixi shell
 ```
 
-> Alternatively, use `make venv` to create the conda environment directly
-> from `environment.yml`.
+`make venv` installs pixi to `~/.pixi/bin/pixi` if it isn't already present,
+then runs `pixi install`, which reads `[tool.pixi.*]` in `pyproject.toml`
+and `pixi.lock` (committed) to build the environment under `.pixi/`
+(gitignored).
 
 ### With venv / pip
 
@@ -328,7 +320,7 @@ PBPrompt/
 │   ├── po_check.py            # Inspect .po catalogs (stats, untranslated, search)
 │   └── build_*.sh / build_*.bat  # Platform build helpers
 ├── pbprompt.spec              # PyInstaller spec (committed)
-├── environment.yml            # conda environment (includes fonts-conda-ecosystem)
+├── pixi.lock                  # pixi lockfile — commit this (includes fonts-conda-ecosystem)
 ├── babel.cfg                  # pybabel extraction config
 ├── claude_original_prompt.txt # Original specification prompt — never modified
 ├── claude_prompt.txt          # Living specification: updated after each session
@@ -383,10 +375,8 @@ The script requires a `READTHEDOCS_TOKEN` secret configured in the repository
 - **Reverso** uses an undocumented public REST endpoint.
 - **DeepL** and **Yandex** require API keys configured in Options.
 - `.mo` compiled translation files must be generated with `make translations`.
-- `deep-translator` is not available on conda-forge; install it with pip.
-- When installing with pip in a conda environment, use
-  `pip install -e . --no-deps` (not `pip install -e .`) to avoid
-  reinstalling packages already managed by conda.
+- `deep-translator` is not available on conda-forge; pixi installs it from
+  PyPI via `[tool.pixi.pypi-dependencies]`.
 
 ---
 

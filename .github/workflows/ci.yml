@@ -22,11 +22,12 @@ env:
 
 # ---------------------------------------------------------------------------
 # Shared setup used by every job:
-#   - micromamba creates/restores the conda env from environment.yml
-#   - pip install -e . --no-deps is a dedicated step (not post-create-command)
-#     so it runs on every invocation, including cache-restore runs
+#   - prefix-dev/setup-pixi installs pixi, restores/builds the environment
+#     from pyproject.toml + pixi.lock, and (activate-environment: true)
+#     puts it on $GITHUB_PATH — no editable-install step needed, the
+#     "pbprompt" pypi-dependency in pyproject.toml is already editable.
 #   - make all NOCONDA=1 compiles UI, resources and translations
-# All make invocations use NOCONDA=1 because the conda env is already active.
+# All make invocations use NOCONDA=1 because the pixi env is already active.
 # ---------------------------------------------------------------------------
 
 jobs:
@@ -34,38 +35,22 @@ jobs:
   # Tests  – run on every branch push, PR, and semver tag
   # -------------------------------------------------------------------------
   test:
-    name: Test – Python ${{ matrix.python-version }}
+    name: Test
     runs-on: ubuntu-latest
-
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: ["3.11", "3.12"]
 
     steps:
       - uses: actions/checkout@v5
 
-      - name: Set up micromamba environment
-        uses: mamba-org/setup-micromamba@v3
+      - name: Set up pixi environment
+        uses: prefix-dev/setup-pixi@v0.10.1
         with:
-          environment-file: environment.yml
-          # micromamba 2.6.x crashes on Windows (mamba-org/setup-micromamba#306)
-          micromamba-version: "2.5.0-2"
-          create-args: --channel-priority strict python=${{ matrix.python-version }}
-          init-shell: bash
-          cache-environment: true
-
-      - name: Install package (editable)
-        run: pip install -e . --no-deps
-        shell: bash -el {0}
+          activate-environment: true
 
       - name: Build (UI, resources, translations)
         run: make all NOCONDA=1
-        shell: bash -el {0}
 
       - name: Run tests
         run: make test NOCONDA=1
-        shell: bash -el {0}
 
   # -------------------------------------------------------------------------
   # Pre-commit hooks  – run in parallel with test
@@ -77,14 +62,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Set up micromamba environment
-        uses: mamba-org/setup-micromamba@v3
+      - name: Set up pixi environment
+        uses: prefix-dev/setup-pixi@v0.10.1
         with:
-          environment-file: environment.yml
-          micromamba-version: "2.5.0-2"
-          create-args: --channel-priority strict
-          init-shell: bash
-          cache-environment: true
+          activate-environment: true
 
       - name: Cache pre-commit hook environments
         uses: actions/cache@v5
@@ -94,7 +75,6 @@ jobs:
 
       - name: Run hooks on all files
         run: pre-commit run --all-files
-        shell: bash -el {0}
         env:
           SKIP: no-commit-to-branch
 
@@ -109,27 +89,16 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Set up micromamba environment
-        uses: mamba-org/setup-micromamba@v3
+      - name: Set up pixi environment
+        uses: prefix-dev/setup-pixi@v0.10.1
         with:
-          environment-file: environment.yml
-          # micromamba 2.6.x crashes on Windows (mamba-org/setup-micromamba#306)
-          micromamba-version: "2.5.0-2"
-          create-args: --channel-priority strict
-          init-shell: bash
-          cache-environment: true
-
-      - name: Install package (editable)
-        run: pip install -e . --no-deps
-        shell: bash -el {0}
+          activate-environment: true
 
       - name: Build (UI, resources, translations)
         run: make all NOCONDA=1
-        shell: bash -el {0}
 
       - name: Build Sphinx documentation
         run: make docs NOCONDA=1
-        shell: bash -el {0}
 
       - name: Upload documentation artefact
         uses: actions/upload-artifact@v6
@@ -140,7 +109,7 @@ jobs:
 
   # -------------------------------------------------------------------------
   # Build helpers  – produce a standalone executable per platform via
-  # `make dist NOCONDA=1` (PyInstaller is provided by environment.yml).
+  # `make dist NOCONDA=1` (PyInstaller is provided by pyproject.toml).
   # -------------------------------------------------------------------------
 
   build-linux:
@@ -151,23 +120,13 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Set up micromamba environment
-        uses: mamba-org/setup-micromamba@v3
+      - name: Set up pixi environment
+        uses: prefix-dev/setup-pixi@v0.10.1
         with:
-          environment-file: environment.yml
-          # micromamba 2.6.x crashes on Windows (mamba-org/setup-micromamba#306)
-          micromamba-version: "2.5.0-2"
-          create-args: --channel-priority strict
-          init-shell: bash
-          cache-environment: true
-
-      - name: Install package (editable)
-        run: pip install -e . --no-deps
-        shell: bash -el {0}
+          activate-environment: true
 
       - name: Build executable
         run: make dist NOCONDA=1
-        shell: bash -el {0}
 
       - name: Upload Linux executable
         uses: actions/upload-artifact@v6
@@ -184,23 +143,13 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Set up micromamba environment
-        uses: mamba-org/setup-micromamba@v3
+      - name: Set up pixi environment
+        uses: prefix-dev/setup-pixi@v0.10.1
         with:
-          environment-file: environment.yml
-          # micromamba 2.6.x crashes on Windows (mamba-org/setup-micromamba#306)
-          micromamba-version: "2.5.0-2"
-          create-args: --channel-priority strict
-          init-shell: bash
-          cache-environment: true
-
-      - name: Install package (editable)
-        run: pip install -e . --no-deps
-        shell: bash -el {0}
+          activate-environment: true
 
       - name: Build executable
         run: make dist NOCONDA=1
-        shell: bash -el {0}
 
       - name: Upload Windows executable
         uses: actions/upload-artifact@v6
@@ -222,23 +171,13 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Set up micromamba environment
-        uses: mamba-org/setup-micromamba@v3
+      - name: Set up pixi environment
+        uses: prefix-dev/setup-pixi@v0.10.1
         with:
-          environment-file: environment.yml
-          # micromamba 2.6.x crashes on Windows (mamba-org/setup-micromamba#306)
-          micromamba-version: "2.5.0-2"
-          create-args: --channel-priority strict
-          init-shell: bash
-          cache-environment: true
-
-      - name: Install package (editable)
-        run: pip install -e . --no-deps
-        shell: bash -el {0}
+          activate-environment: true
 
       - name: Build executable
         run: make dist NOCONDA=1
-        shell: bash -el {0}
 
       - name: Upload macOS executable
         uses: actions/upload-artifact@v6
@@ -262,24 +201,14 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Set up micromamba environment
-        uses: mamba-org/setup-micromamba@v3
+      - name: Set up pixi environment
+        uses: prefix-dev/setup-pixi@v0.10.1
         with:
-          environment-file: environment.yml
-          # micromamba 2.6.x crashes on Windows (mamba-org/setup-micromamba#306)
-          micromamba-version: "2.5.0-2"
-          create-args: --channel-priority strict
-          init-shell: bash
-          cache-environment: true
-
-      - name: Install package (editable)
-        run: pip install -e . --no-deps
-        shell: bash -el {0}
+          activate-environment: true
 
       # make srcdist depends on make all (UI + resources + translations).
       - name: Build source archives
         run: make srcdist NOCONDA=1
-        shell: bash -el {0}
 
       # Download all three platform executables into their artifact directories.
       - name: Download build artifacts

@@ -18,16 +18,13 @@ From source (recommended)
    make all          # compile translations (.po → .mo)
    make run          # launch without installing
 
-Using a **conda** environment (recommended on Linux with system Qt):
+Using **pixi** (recommended — resolves conda-forge and PyPI dependencies together):
 
 .. code-block:: bash
 
-   conda create -n pbprompt python=3.12 pyside6 ruamel.yaml platformdirs requests babel
-   conda activate pbprompt
-   pip install deep-translator
-   pip install -e . --no-deps   # --no-deps: do not reinstall conda-managed packages
-   make all
-   make run
+   make venv     # installs pixi if absent, then `pixi install`
+   pixi run make all
+   pixi run make run
 
 Using a plain **venv**:
 

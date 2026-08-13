@@ -51,6 +51,47 @@ where = ["src"]
 "pbprompt" = ["py.typed", "icons/*.svg"]
 
 # ---------------------------------------------------------------------------
+# Pixi – project environment (conda-forge + PyPI)
+# ---------------------------------------------------------------------------
+[tool.pixi.workspace]
+channels = ["conda-forge"]
+platforms = ["linux-64", "win-64", "osx-arm64"]
+
+[tool.pixi.dependencies]
+python = "3.12.*"
+# ---- pbprompt runtime ----
+pyside6 = "*"
+"ruamel.yaml" = "*"
+platformdirs = "*"
+requests = "*"
+# ---- deep-translator transitive deps ----
+beautifulsoup4 = "*"
+chardet = "*"
+# ---- dev / tooling ----
+pytest = "*"
+pytest-cov = "*"
+pytest-qt = "*"
+pytest-xvfb = "*"
+ruff = "*"
+pre-commit = "*"
+mypy = "*"
+sphinx = "*"
+sphinx-rtd-theme = "*"
+babel = "*"
+# Fonts bundled in the PyInstaller binary (portable rendering on any machine)
+fonts-conda-ecosystem = "*"   # meta-package: Ubuntu, DejaVu, Inconsolata, SourceCodePro
+# ---- packaging ----
+pyinstaller = "*"
+
+[tool.pixi.pypi-dependencies]
+# Not available on conda-forge — LibreTranslator/deep-translator HTTP client
+deep-translator = ">=1.11"
+# Editable install of the project itself — pulls in [project.dependencies]
+# and the "dev" extra (entries already covered above by conda-forge take
+# priority automatically).
+pbprompt = { path = ".", editable = true, extras = ["dev"] }
+
+# ---------------------------------------------------------------------------
 # Ruff – linter & formatter
 # ---------------------------------------------------------------------------
 [tool.ruff]

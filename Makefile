@@ -1,11 +1,11 @@
 # ---------------------------------------------------------------------------
 # PBPrompt – top-level Makefile
 # ---------------------------------------------------------------------------
-CONDA_ENV  := pbprompt
+PIXI       := $(HOME)/.pixi/bin/pixi
 ifdef NOCONDA
 CONDA_RUN  :=
 else
-CONDA_RUN  := conda run -n $(CONDA_ENV) --no-capture-output
+CONDA_RUN  := $(PIXI) run
 endif
 
 SRC_GUI    := src/pbprompt/gui
@@ -27,11 +27,14 @@ all: translations  ## Compile translations (.po → .mo)
 # ---------------------------------------------------------------------------
 VENV_DIR   := pypbprompt
 
-venv:  ## Create conda environment 'pbprompt' from environment.yml
-	conda env create -f environment.yml
-	conda run -n $(CONDA_ENV) pip install -e . --no-deps
+$(PIXI):
+	@echo "[venv] pixi not found, installing..."
+	curl -fsSL https://pixi.sh/install.sh | sh
+
+venv: $(PIXI)  ## Install pixi (if absent) and sync the project environment
+	$(PIXI) install
 	@echo ""
-	@echo "[venv] environment '$(CONDA_ENV)' ready – activate with: conda activate $(CONDA_ENV)"
+	@echo "[venv] environment ready – run commands with: pixi run <cmd>  or  pixi shell"
 
 pyvenv:  ## Create Python virtual environment 'pypbprompt' with all deps via pip
 	python3 -m venv $(VENV_DIR)
@@ -202,6 +205,6 @@ help:  ## Show this help message
 	    awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
 	@echo ""
 	@echo "Variables:"
-	@echo "  NOCONDA        Bypass conda wrapping; tools must be on PATH"
+	@echo "  NOCONDA        Bypass pixi wrapping; tools must be on PATH"
 	@echo "                 e.g. make test NOCONDA=1  or  export NOCONDA=1"
 	@echo ""

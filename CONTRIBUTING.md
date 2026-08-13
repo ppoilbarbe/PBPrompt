@@ -23,7 +23,7 @@ make all
 ```
 
 See [docs/development.rst](docs/development.rst) for full details including
-the conda workflow.
+the pixi workflow.
 
 ## Pull request workflow
 

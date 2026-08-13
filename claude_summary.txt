@@ -78,8 +78,8 @@ PBPrompt/
 │                              #   generates fonts.conf → FONTCONFIG_FILE, FcFini/FcInit
 ├── pbprompt.spec              # PyInstaller spec file (committed)
 │                              #   bundles: locales, src/pbprompt/icons, certifi,
-│                              #            $CONDA_PREFIX/fonts/ (conda font packages)
-├── environment.yml            # conda env: includes fonts-conda-ecosystem
+│                              #            sys.prefix/fonts/ (fonts-conda-ecosystem)
+├── pixi.lock                  # pixi lockfile (committed) — env: pyproject.toml [tool.pixi.*]
 ├── tools/                     # bump_version.py, build_*.sh, compile_translations.sh,
 │                              #   extract_changelog.py, rtd_cleanup.py, git_version.sh,
 │                              #   fix_po_files.py, po_check.py
@@ -536,13 +536,16 @@ pytest-xvfb >= 3.0: auto-starts a private Xvfb display on Linux for headless Qt 
 PyInstaller bundle — font handling
 ------------------------------------
 Problem: libfontconfig.so bundled by PyInstaller has its default config path
-hardcoded to the build machine's conda prefix ($CONDA_PREFIX/etc/fonts/fonts.conf).
+hardcoded to the build machine's conda prefix (sys.prefix/etc/fonts/fonts.conf).
 On any target machine where that path is absent, fontconfig fails silently and Qt
 picks an unpredictable default font.
 
 Solution (three layers):
-1. environment.yml declares fonts-conda-ecosystem (Ubuntu, DejaVu, Inconsolata,
-   SourceCodePro).  pbprompt.spec bundles $CONDA_PREFIX/fonts/ as "fonts/".
+1. pyproject.toml [tool.pixi.dependencies] declares fonts-conda-ecosystem (Ubuntu,
+   DejaVu, Inconsolata, SourceCodePro).  pbprompt.spec bundles sys.prefix/fonts/ as
+   "fonts/" (sys.prefix = .pixi/envs/default, or the detached-environments target
+   under ~/PIXI/ if that pixi config is set — validated with a real PyInstaller
+   build after the conda→pixi migration).
 2. hooks/rthook_fonts.py (PyInstaller runtime hook, Linux only):
    - Writes fonts.conf into sys._MEIPASS pointing to the bundled fonts/ dir
      and including the system /etc/fonts/fonts.conf (for rendering settings).
@@ -565,9 +568,10 @@ CI / Release pipeline (GitHub Actions)
 Triggers: push (all branches) for build + test; semver tag (vX.Y.Z) for releases.
 Concurrency: cancel-in-progress for the same ref (avoids redundant runs on fast pushes).
 Jobs:
-  test (matrix 3.11/3.12) ─┐
-  hooks (pre-commit cache) ─┼→ build-linux/windows/macos → GitHub Release
-  docs (needs: test) ────────┘ (build-* need: [test, hooks])
+  test (python 3.12, pixi) ─┐
+  hooks (pre-commit cache) ──┼→ build-linux/windows/macos → GitHub Release
+  docs (needs: test) ─────────┘ (build-* need: [test, hooks])
+  Each job sets up the env via prefix-dev/setup-pixi (activate-environment: true).
   PyInstaller builds use: make dist NOCONDA=1
   Source archives use: make srcdist NOCONDA=1
 Release notes: extracted from CHANGELOG.md by tools/extract_changelog.py (stdout).
@@ -599,12 +603,12 @@ Known limitations / open issues
 - .mo files are not committed; run "make translations" after cloning.
 - *_ui.py files are source-controlled and committed; no make ui or make resources step.
   No QRC system — resources_rc.py and resources.qrc were removed in v1.8.1.
-- deep-translator is not on conda-forge; pip install required.
-- In conda environments: pip install -e . --no-deps to avoid reinstalling conda packages.
+- deep-translator is not on conda-forge; installed from PyPI via
+  [tool.pixi.pypi-dependencies] in pyproject.toml.
 - The Duplicate toolbar button tooltip says "Duplicate the current row" but acts on
   the current selection (first selected row is duplicated if multiple are selected).
 - Changing thumbnail size in Options does not auto-regenerate existing thumbnails;
   use "Refresh Thumbnails" from the Tools menu.
-- Font portability: relies on fonts-conda-ecosystem being installed in the conda env
+- Font portability: relies on fonts-conda-ecosystem being installed in the pixi env
   at build time. If the env was created without that package, the frozen bundle will
   have no fonts/ dir and _load_bundled_fonts() will return early without setting Ubuntu.

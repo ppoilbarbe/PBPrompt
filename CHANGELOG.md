@@ -11,6 +11,10 @@ the format is based on [Keep a Changelog](https://keepachangelog.com/).
 - **Packaging**: the PyInstaller build now embeds a native icon
   (`pbprompt.ico` on Windows, `pbprompt.icns` on macOS), synced from the
   PBIcons reference project.
+- **Environment**: `pyproject.toml` now carries `[tool.pixi.workspace]`,
+  `[tool.pixi.dependencies]`, and `[tool.pixi.pypi-dependencies]`, and
+  `pixi.lock` is committed — the project environment is defined and pinned
+  entirely through pixi (conda-forge + PyPI resolved together).
 
 ### Changed
 
@@ -23,6 +27,26 @@ the format is based on [Keep a Changelog](https://keepachangelog.com/).
   `zoom-height.svg`, `zoom-in.svg`, `zoom-original.svg`, `zoom-out.svg` and
   `zoom-width.svg` refreshed from PBIcons, dropping a stale
   `style="width:100%;height:100%"` override no longer present upstream.
+- **Environment tooling**: migrated the project environment from conda to
+  [pixi](https://pixi.sh). `make venv` now installs pixi (if absent) and
+  runs `pixi install` instead of `conda env create`; the `CONDA_RUN`
+  Makefile variable now wraps `pixi run` (name kept for compatibility with
+  the existing `NOCONDA=1` escape hatch). CI (`.github/workflows/ci.yml`)
+  now sets up the environment via `prefix-dev/setup-pixi` instead of
+  `mamba-org/setup-micromamba`, and the editable install of the package is
+  handled automatically by the `pbprompt` pypi-dependency entry rather than
+  a dedicated `pip install -e . --no-deps` step. The CI test job no longer
+  runs a Python 3.11/3.12 matrix; it now runs once against the single
+  pixi-pinned version (3.12).
+- Installation instructions (`README.md`, `CONTRIBUTING.md`,
+  `docs/installation.rst`, `docs/development.rst`) and reference files
+  (`CLAUDE.md`, `claude_prompt.txt`, `claude_summary.txt`) updated to
+  describe the pixi workflow instead of conda.
+
+### Removed
+
+- `environment.yml`, superseded by the `[tool.pixi.*]` sections in
+  `pyproject.toml`.
 
 ## [1.10.0] – 2026-07-26
 

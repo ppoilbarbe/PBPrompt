@@ -19,6 +19,7 @@ htmlcov/
 .venv/
 venv/
 env/
+.pixi/
 
 # IDE / tools
 .idea/
