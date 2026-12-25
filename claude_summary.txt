@@ -574,7 +574,7 @@ Jobs:
   docs (needs: test) ─────────┘ (build-* need: [test, hooks])
   Each job sets up the env via prefix-dev/setup-pixi (activate-environment: true).
   PyInstaller builds use: make dist NOCONDA=1
-  Source archives use: make srcdist NOCONDA=1
+  Source archives: not built by CI, GitHub adds them to each release by itself.
 Release notes: extracted from CHANGELOG.md by tools/extract_changelog.py (stdout).
 ReadTheDocs: triggered only on semver tags; pre-build step runs make translations
   (requires gettext/msgfmt, declared in .readthedocs.yaml apt_packages).

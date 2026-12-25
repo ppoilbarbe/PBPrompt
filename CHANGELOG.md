@@ -13,6 +13,12 @@ the format is based on [Keep a Changelog](https://keepachangelog.com/).
   available, a frequent problem with macOS. Genuine failures and cancelled
   runs are not retried.
 
+### Removed
+
+- **CI**: releases no longer include `pbprompt-x.y.z.tar.gz` and `.zip`; use
+  the "Source code" archives that GitHub adds to every release. `make srcdist`
+  remains available locally.
+
 ### Fixed
 
 - **Source archives**: `make srcdist` now uses `git archive`, so the archives

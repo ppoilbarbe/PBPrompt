@@ -205,10 +205,6 @@ jobs:
         with:
           activate-environment: true
 
-      # git archive: tracked files only (compiled .mo files are not included).
-      - name: Build source archives
-        run: make srcdist NOCONDA=1
-
       # Download all three platform executables into their artifact directories.
       - name: Download build artifacts
         uses: actions/download-artifact@v7
@@ -220,11 +216,14 @@ jobs:
       - name: Rename executables
         run: |
           TAG="${{ github.ref_name }}"
+          mkdir -p dist
           mv executable-linux/pbprompt-*       dist/pbprompt-${TAG}-linux-amd64
           mv executable-windows/pbprompt-*.exe dist/pbprompt-${TAG}-windows-amd64.exe
           mv executable-macos/pbprompt-*       dist/pbprompt-${TAG}-macos-arm64
           chmod +x dist/pbprompt-${TAG}-linux-amd64 dist/pbprompt-${TAG}-macos-arm64
 
+      # No source archive here: GitHub adds "Source code" (zip and tar.gz) to
+      # every release by itself.
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -234,8 +233,6 @@ jobs:
           gh release create "${{ github.ref_name }}" \
             --title "PBPrompt ${{ github.ref_name }}" \
             --notes-file /tmp/release_notes.md \
-            dist/pbprompt-*.tar.gz \
-            dist/pbprompt-*.zip \
             dist/pbprompt-*-linux-amd64 \
             dist/pbprompt-*-windows-amd64.exe \
             dist/pbprompt-*-macos-arm64

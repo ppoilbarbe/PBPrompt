@@ -697,6 +697,7 @@ Critical points for PyInstaller artefacts in CI:
     "windows": on GitHub Actions runners, uname -s returns "MINGW64_NT-…".
 
   srcdist target — critical points:
+  * Local use only: CI does not run it, GitHub adds source archives to each release.
   * Uses `git archive` on HEAD: tracked files only, so generated files (.mo) are not
     included. Never copy the working tree (it once shipped the whole .pixi/ directory).
   * The root directory in the archive is "pbprompt-x.y.z/" where x.y.z is the version.
