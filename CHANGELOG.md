@@ -6,6 +6,8 @@ the format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [1.11.0] – 2026-12-25
+
 ### Added
 
 - **Packaging**: the PyInstaller build now embeds a native icon

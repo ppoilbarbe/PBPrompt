@@ -1,6 +1,6 @@
 PBPrompt — Implementation Summary
 ==================================
-Version: 1.8.3
+Version: 1.11.0
 Last updated: 2026-07-02
 
 
@@ -21,7 +21,7 @@ Project structure
 -----------------
 PBPrompt/
 ├── src/pbprompt/
-│   ├── __init__.py            # __version__ = "1.8.3", __app_name__, __author__
+│   ├── __init__.py            # __version__ = "1.11.0", __app_name__, __author__
 │   ├── __main__.py            # argparse entry point: [FILE] [--version] [--log-level]
 │   │                          #   _load_bundled_fonts(app): registers bundled .ttf files,
 │   │                          #   sets Ubuntu as application font (frozen builds only)
