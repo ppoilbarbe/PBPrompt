@@ -475,7 +475,8 @@ dist target: builds the PyInstaller standalone binary; renames dist/pbprompt[.ex
   clean tagged HEAD, otherwise "dev").  Windows .exe detection via file existence check
   ([ -f dist/pbprompt.exe ]) — uname -s on GitHub Actions Windows runners returns
   MINGW64_NT-…, not "windows", so a string comparison would silently skip the .exe suffix.
-srcdist target: builds dist/pbprompt-x.y.z.tar.gz and .zip.
+srcdist target: builds dist/pbprompt-x.y.z.tar.gz and .zip with git archive
+  (tracked files only; no .mo files).
   make clean preserves pbprompt.spec (exception in the find command).
 png target removed: make_png.py script and pbprompt.png deleted.
 

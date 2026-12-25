@@ -697,17 +697,13 @@ Critical points for PyInstaller artefacts in CI:
     "windows": on GitHub Actions runners, uname -s returns "MINGW64_NT-…".
 
   srcdist target — critical points:
-  * Depends on all (generated files are included in the archive).
+  * Uses `git archive` on HEAD: tracked files only, so generated files (.mo) are not
+    included. Never copy the working tree (it once shipped the whole .pixi/ directory).
   * The root directory in the archive is "pbprompt-x.y.z/" where x.y.z is the version.
   * Produces dist/pbprompt-x.y.z.tar.gz and dist/pbprompt-x.y.z.zip.
   * Version extraction in the Makefile:
       VERSION := $(shell sed -n "s/__version__ = [\"']\([^\"']*\)[\"']/\1/p" src/pbprompt/__init__.py)
     This pattern works whether __version__ uses single or double quotes.
-  * Use a staging directory (dist/.tmp-pbprompt-x.y.z/) then tar/zip from it.
-  * Exclude from find: .git, dist/, __pycache__, *.pyc, *.pyo, *.egg-info,
-    docs/_build, .ruff_cache, build/, *.spec
-  * Do not use read -d '' (a bash option, not available in /bin/sh/dash).
-    Use instead: find ... -type f | sort | while IFS= read -r f; do ... done
   * make clean must delete dist/ in addition to the usual artefacts.
 
   clean target — must remove ALL generated artefacts:

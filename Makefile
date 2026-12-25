@@ -123,34 +123,15 @@ clean:  ## Remove generated artefacts (.mo, dist, caches)
 # ---------------------------------------------------------------------------
 # Distribution archives
 # ---------------------------------------------------------------------------
-srcdist: all  ## Build dist/pbprompt-x.y.z.tar.gz and dist/pbprompt-x.y.z.zip
+srcdist:  ## Build dist/pbprompt-x.y.z.tar.gz and .zip from the committed files
 	@GIT_VERSION=$$(bash tools/git_version.sh); \
 	DIST_NAME=pbprompt-$$GIT_VERSION; \
-	DIST_TMP=$(DIST_DIR)/.tmp-$$DIST_NAME; \
 	mkdir -p $(DIST_DIR); \
-	rm -rf $$DIST_TMP; \
-	mkdir -p $$DIST_TMP/$$DIST_NAME; \
-	find . \
-	    ! -path './.git' ! -path './.git/*' \
-	    ! -path './$(DIST_DIR)' ! -path './$(DIST_DIR)/*' \
-	    ! -path '*/__pycache__' ! -path '*/__pycache__/*' \
-	    ! -name '*.pyc' ! -name '*.pyo' \
-	    ! -path '*.egg-info' ! -path '*.egg-info/*' \
-	    ! -path './docs/_build' ! -path './docs/_build/*' \
-	    ! -path './.ruff_cache' ! -path './.ruff_cache/*' \
-	    ! -path './build' ! -path './build/*' \
-	    ! -name '*.spec' \
-	    -type f | sort | \
-	  while IFS= read -r f; do \
-	    dst="$$DIST_TMP/$$DIST_NAME/$${f#./}"; \
-	    mkdir -p "$$(dirname "$$dst")"; \
-	    cp "$$f" "$$dst"; \
-	  done; \
-	tar -czf $(DIST_DIR)/$$DIST_NAME.tar.gz -C $$DIST_TMP $$DIST_NAME; \
-	(cd $$DIST_TMP && zip -qr ../$$DIST_NAME.zip $$DIST_NAME); \
-	rm -rf $$DIST_TMP; \
-	echo "[srcdist] $(DIST_DIR)/$$DIST_NAME.tar.gz"; \
-	echo "[srcdist] $(DIST_DIR)/$$DIST_NAME.zip"
+	for fmt in tar.gz zip; do \
+	  git archive --format=$$fmt --prefix=$$DIST_NAME/ \
+	    -o $(DIST_DIR)/$$DIST_NAME.$$fmt HEAD || exit 1; \
+	  echo "[srcdist] $(DIST_DIR)/$$DIST_NAME.$$fmt"; \
+	done
 
 # ---------------------------------------------------------------------------
 # PyInstaller standalone binary

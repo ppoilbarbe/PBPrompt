@@ -10,7 +10,15 @@ the format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 - **CI**: new `rerun-missing-runner.yml` workflow that automatically re-runs the failed
   jobs of a CI run (up to 10 attempts in total) when GitHub had no runner
-  available, a frequent problem with macOS. Genuine failures are not retried.
+  available, a frequent problem with macOS. Genuine failures and cancelled
+  runs are not retried.
+
+### Fixed
+
+- **Source archives**: `make srcdist` now uses `git archive`, so the archives
+  contain only the files tracked by Git. They had grown to over 400 MB by
+  including the whole `.pixi/` environment. Compiled `.mo` files are no longer
+  included: run `make translations` after extracting.
 
 ## [1.11.0] – 2026-12-25
 

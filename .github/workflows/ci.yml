@@ -205,7 +205,7 @@ jobs:
         with:
           activate-environment: true
 
-      # make srcdist depends on make all (UI + resources + translations).
+      # git archive: tracked files only (compiled .mo files are not included).
       - name: Build source archives
         run: make srcdist NOCONDA=1
 
