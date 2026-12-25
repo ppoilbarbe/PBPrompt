@@ -11,7 +11,7 @@ and translating AI prompts.  The project was written 100% by Claude (Anthropic).
 
 Primary storage: SQLite (.sqlite, WAL mode).
 YAML: import/export only (via ruamel.yaml).
-Translation: deep-translator back-ends + custom Reverso adapter.
+Translation: deep-translator back-ends + custom Google and Reverso adapters.
 i18n: gettext, 7 locales (en, fr, es, it, ru, vi, zh_CN).
 Python: 3.11+.  Build: setuptools.  Entry point: pbprompt.__main__:main.
 Authors: PBMou + Claude (Anthropic) — shown in About dialog.
@@ -56,7 +56,7 @@ PBPrompt/
 │   │   └── macos.py           # ~/Library/Application Support/pbprompt/
 │   └── translate/
 │       ├── base.py            # BaseTranslator(ABC): to_english(), from_english()
-│       ├── google.py          # GoogleTranslator (unofficial API, no key)
+│       ├── google.py          # GoogleTranslator (unofficial JSON API via requests, no key)
 │       ├── deepl.py           # DeepLTranslator (API key required)
 │       ├── mymemory.py        # MyMemoryTranslator (free, 10k chars/day)
 │       ├── microsoft.py       # MicrosoftTranslator (API key)

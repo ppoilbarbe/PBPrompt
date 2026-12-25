@@ -299,7 +299,7 @@ PBPrompt/
 │   │   ├── linux.py           # ~/.config/pbprompt/
 │   │   ├── windows.py         # %APPDATA%\pbprompt\
 │   │   └── macos.py           # ~/Library/Application Support/pbprompt/
-│   ├── translate/             # Translation back-ends (deep-translator + Reverso)
+│   ├── translate/             # Translation back-ends (deep-translator, Google, Reverso)
 │   │   ├── base.py            # BaseTranslator(ABC)
 │   │   ├── google.py, mymemory.py, deepl.py, microsoft.py
 │   │   ├── yandex.py, libretranslate.py, baidu.py, papago.py

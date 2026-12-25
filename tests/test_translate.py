@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 from pbprompt.translate.base import BaseTranslator
 
@@ -43,11 +43,8 @@ class TestBaseTranslator:
 
 
 class TestGoogleTranslator:
-    def test_uses_deep_translator(self) -> None:
+    def test_to_english(self) -> None:
         from pbprompt.translate.google import GoogleTranslator  # noqa: PLC0415
-
-        mock_instance = MagicMock()
-        mock_instance.translate.return_value = "Hello"
 
         with patch(
             "pbprompt.translate.google.GoogleTranslator._do_translate",

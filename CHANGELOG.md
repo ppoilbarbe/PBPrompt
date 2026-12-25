@@ -48,6 +48,14 @@ the format is based on [Keep a Changelog](https://keepachangelog.com/).
 - `environment.yml`, superseded by the `[tool.pixi.*]` sections in
   `pyproject.toml`.
 
+### Fixed
+
+- **Google Translate**: translations no longer fail with "You made too many
+  requests to the server". `deep-translator` scrapes a Google web page that
+  now redirects to a CAPTCHA; the back-end calls Google's (still unofficial)
+  JSON endpoint directly instead. Line breaks are preserved and texts longer
+  than 5,000 characters are accepted.
+
 ## [1.10.0] – 2026-07-26
 
 ### Added

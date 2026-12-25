@@ -478,6 +478,9 @@ description (grep on ## in the Makefile).
 - Supported translation services:
   google, mymemory, deepl, microsoft, yandex, libretranslate (LibreTranslator),
   baidu, papago, qcri, pons, linguee, reverso (unofficial API).
+  google.py must NOT use deep_translator (it scrapes translate.google.com/m, which
+  Google redirects to a CAPTCHA): it POSTs to the unofficial JSON endpoint
+  translate.googleapis.com/translate_a/single with requests.
   Note: in deep_translator the LibreTranslate class is called LibreTranslator.
 
 

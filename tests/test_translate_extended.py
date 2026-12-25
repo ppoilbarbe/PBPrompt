@@ -172,16 +172,54 @@ class TestDoTranslate:
     def test_google_do_translate(self) -> None:
         from pbprompt.translate.google import GoogleTranslator
 
-        mock_inst = MagicMock()
-        mock_inst.translate.return_value = "Hello"
-        mock_cls = MagicMock(return_value=mock_inst)
+        text = "Bonjour.\nAu revoir."
+        resp = MagicMock()
+        resp.json.return_value = [
+            [["Hello.\n", "Bonjour.\n"], ["Goodbye.", "Au revoir."], [None, None]],
+            None,
+            "fr",
+        ]
 
-        with patch("deep_translator.GoogleTranslator", mock_cls):
-            t = GoogleTranslator()
-            result = t._do_translate("Bonjour", "fr", "en")
+        with patch("requests.post", return_value=resp) as mock_post:
+            result = GoogleTranslator()._do_translate(text, "fr", "en")
 
-        assert result == "Hello"
-        mock_cls.assert_called_once_with(source="fr", target="en")
+        assert result == "Hello.\nGoodbye."
+        kwargs = mock_post.call_args.kwargs
+        assert kwargs["params"]["sl"] == "fr"
+        assert kwargs["params"]["tl"] == "en"
+        assert kwargs["data"] == {"q": text}
+
+    @pytest.mark.parametrize("payload", [[], [None], [[]]])
+    def test_google_empty_response_raises(self, payload: list) -> None:
+        from pbprompt.translate.google import GoogleTranslator
+
+        resp = MagicMock()
+        resp.json.return_value = payload
+        with (
+            patch("requests.post", return_value=resp),
+            pytest.raises(ValueError, match="Empty translation"),
+        ):
+            GoogleTranslator()._do_translate("Bonjour", "fr", "en")
+
+    def test_google_http_error_propagates(self) -> None:
+        import requests
+
+        from pbprompt.translate.google import GoogleTranslator
+
+        resp = MagicMock()
+        resp.raise_for_status.side_effect = requests.HTTPError("429")
+        with (
+            patch("requests.post", return_value=resp),
+            pytest.raises(requests.HTTPError),
+        ):
+            GoogleTranslator()._do_translate("Bonjour", "fr", "en")
+
+    def test_google_same_language_skips_request(self) -> None:
+        from pbprompt.translate.google import GoogleTranslator
+
+        with patch("requests.post") as mock_post:
+            assert GoogleTranslator()._do_translate("Hello", "en", "en") == "Hello"
+        mock_post.assert_not_called()
 
     def test_mymemory_do_translate_no_email(self) -> None:
         from pbprompt.translate.mymemory import MyMemoryTranslator
