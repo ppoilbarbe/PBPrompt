@@ -514,6 +514,8 @@ description (grep on ## in the Makefile).
     cache), docs (needs: test), build-linux/windows/macos (needs: [test, hooks]), release.
   * Each job sets up the environment via prefix-dev/setup-pixi (activate-environment: true).
   * NOCONDA=1 for all make invocations (pixi env already active in CI).
+  * rerun-missing-runner.yml (separate workflow, workflow_run on CI): re-runs failed jobs when
+    GitHub had no runner available, max 10 attempts; never retries genuine failures.
 - REQUIRED before any commit or release: run `pre-commit run --all-files` on the full
   working tree (not just staged files) and verify all hooks pass. Never publish a
   version if this command returns a non-zero exit code or has modified files.

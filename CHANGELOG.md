@@ -6,6 +6,12 @@ the format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- **CI**: new `rerun-missing-runner.yml` workflow that automatically re-runs the failed
+  jobs of a CI run (up to 10 attempts in total) when GitHub had no runner
+  available, a frequent problem with macOS. Genuine failures are not retried.
+
 ## [1.11.0] – 2026-12-25
 
 ### Added
