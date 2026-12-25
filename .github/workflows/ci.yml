@@ -160,11 +160,10 @@ jobs:
 
   build-macos:
     name: Build – macOS (arm64)
-    # macos-14 provides an Apple Silicon (arm64/M1) runner.
-    # macos-13 (Intel x86_64) is being deprecated and frequently cancelled on
-    # the free tier; macos-14 is faster, more available, and natively supported
-    # on all Apple Silicon Macs (M1/M2/M3).
-    runs-on: macos-14
+    # macos-latest is an Apple Silicon (arm64) runner, matching the osx-arm64
+    # pixi platform. Not pinned to a version: GitHub retires old macOS images
+    # regularly, and a retired label makes the job fail immediately.
+    runs-on: macos-latest
     timeout-minutes: 30
     needs: [test, hooks]
 
@@ -185,7 +184,7 @@ jobs:
           name: executable-macos
           path: dist/pbprompt-*-darwin-*
           if-no-files-found: error
-          # Note: artifact contains the arm64 binary built on macos-14 (M1).
+          # Note: artifact contains the arm64 binary (Apple Silicon).
 
   # -------------------------------------------------------------------------
   # Release  – assembles all artefacts and publishes a GitHub Release

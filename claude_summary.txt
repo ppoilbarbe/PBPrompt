@@ -578,7 +578,7 @@ Release notes: extracted from CHANGELOG.md by tools/extract_changelog.py (stdout
 ReadTheDocs: triggered only on semver tags; pre-build step runs make translations
   (requires gettext/msgfmt, declared in .readthedocs.yaml apt_packages).
   After each release, tools/rtd_cleanup.py is called from CI to deactivate old RTD versions.
-macOS runner: macos-14 (Apple Silicon arm64/M1); artifact named pbprompt-vX.Y.Z-macos-arm64.
+macOS runner: macos-latest (Apple Silicon arm64; macos-14 was retired by GitHub); artifact named pbprompt-vX.Y.Z-macos-arm64.
 Node.js: all actions on v5+ with FORCE_JAVASCRIPT_ACTIONS_TO_NODE24="true".
 PyInstaller: pbprompt.spec committed; runtime hooks: rthook_ssl.py (SSL certs),
   rthook_fonts.py (portable fontconfig on Linux).

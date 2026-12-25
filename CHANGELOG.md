@@ -57,6 +57,8 @@ the format is based on [Keep a Changelog](https://keepachangelog.com/).
   now redirects to a CAPTCHA; the back-end calls Google's (still unofficial)
   JSON endpoint directly instead. Line breaks are preserved and texts longer
   than 5,000 characters are accepted.
+- **CI**: the macOS executable is now built on `macos-latest` (Apple Silicon)
+  instead of `macos-14`, a runner image retired by GitHub.
 
 ## [1.10.0] – 2026-07-26
 
